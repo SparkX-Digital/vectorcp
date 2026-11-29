@@ -1,6 +1,6 @@
 # VectorCP capability catalog
 
-Updated 25 November 2026. This catalog defines the intended scope for a free,
+Updated 29 November 2026. This catalog defines the intended scope for a free,
 self-hosted hosting panel. It consolidates customer tools, reseller operations
 and server administration into original product requirements. It is not a
 claim that every tool is implemented.
@@ -34,8 +34,10 @@ full-machine recovery remain open.
 The optional [mail profile](MAIL_HOSTING.md) implements owner-approved local
 domains, scoped mailboxes/aliases, SMTP/IMAPS, quotas, access-publication recovery
 and root-only local message snapshots with additive restore. Webmail, broader
-routing, filtering, signing and scheduled/offsite mail recovery remain open;
-loopback native acceptance does not establish Internet delivery.
+routing, filtering, signing and offsite mail recovery remain open;
+owner-only local [mail schedules](MAIL_BACKUPS.md) select up to eight existing
+mailboxes. Broader account/component schedules and mail retention remain open.
+Loopback native acceptance does not establish Internet delivery.
 
 Stable IDs identify work items and acceptance evidence. A row is a user workflow,
 not necessarily a screen or a single development task. Read [PRODUCT.md](PRODUCT.md)
@@ -332,7 +334,7 @@ preference, suspension precedence, failure recovery and acceptance scope.
 | VCP-1303 | Chunked download and SHA-256 verification | Available |
 | VCP-1304 | Local retention limits and deletion | Available |
 | VCP-1305 | Customer schedules and storage accounting | Available |
-| VCP-1306 | Server schedules and account selection | Planned |
+| VCP-1306 | Server schedules and account selection | Partial |
 | VCP-1307 | Daily, weekly and monthly retention policies | Available |
 | VCP-1308 | Free-space thresholds and staging paths | Partial |
 | VCP-1309 | Back up suspended accounts and system configuration | Planned |

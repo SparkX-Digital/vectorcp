@@ -10,6 +10,26 @@ checksums, versioning and publication rules.
 Future changes will be recorded here after implementation and verification.
 Planned capabilities remain in the roadmap.
 
+## 0.4.6 — 29 November 2026 · Development snapshot
+
+### Added
+
+- Root-only daily, weekly and monthly UTC schedules for local mail snapshots,
+  selecting up to eight existing mailboxes. Month-end clamping, paused policies,
+  busy-host deferral and one due mailbox per tick use the verified recovery path.
+- Private durable attempt history and explicit acknowledgement after interrupted
+  work. Scheduled attempts never silently replay or bypass native mail recovery.
+- Opt-in hardened systemd service/timer templates and a check-first owner guide.
+  Policy removal retains all snapshots and current mailbox data.
+
+### Development limits
+
+- These are same-server, owner-only snapshots. All mail copies share the existing
+  bounded local storage ceiling; no copy is automatically deleted. Retention,
+  encryption/offsite storage, customer schedule controls, alerts and clean-host
+  recovery remain separate work. Ordinary upgrades do not activate this timer or
+  native mail, alter routing, change DNS or open ports.
+
 ## 0.4.5 — 25 November 2026 · Development snapshot
 
 ### Added

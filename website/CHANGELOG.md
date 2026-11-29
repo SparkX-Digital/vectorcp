@@ -1,5 +1,13 @@
 # Website maintenance history
 
+## 0.4.6-site.1 — 29 November 2026 · Mail schedule guidance
+
+- Publish the dated 0.4.6 source snapshot, owner-only mail schedule guide and
+  updated capability limits. Preserve the redesigned navigation and all previous
+  source downloads/checksums, including the immutable 0.4.5 archive.
+- Keep automatic mail retention, encrypted/offsite protection and clean-host
+  recovery visibly separate from the delivered local schedule workflow.
+
 ## 0.4.5-site.2 — 27 November 2026 · Product website redesign
 
 - Redesign the public website with a centered product introduction, actual

@@ -1,0 +1,20 @@
+[Unit]
+Description=VectorCP scheduled local mail snapshot
+After=local-fs.target
+ConditionPathExists=/var/lib/vectorcp/mail-backup-policies.json
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/vectorcp
+ExecStart=/usr/bin/python3 -m vectorcp.mail_backup_policy run --apply
+TimeoutStartSec=300
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/vectorcp /var/lib/vectorcp-mail /run
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=256M
+TasksMax=32
