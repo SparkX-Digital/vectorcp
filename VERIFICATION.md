@@ -1,3 +1,41 @@
+# Development snapshot 0.4.6 — 29 November 2026
+
+The capability catalog records **253 workflows: 53 Available, 32 Partial and
+168 Planned**. Server backup scheduling is now partial: owners can select up to
+eight existing mailboxes for local UTC snapshots. Whole-account/component
+schedules, automatic mail retention and independent recovery remain open.
+
+- **256 Python unit/HTTP checks** pass, including **12 mail schedule checks**.
+  The 12 focused schedule checks also pass on native Python 3.9.
+  They cover read-only checks, month-end handling, downtime coalescing, one due
+  mailbox per tick, paused/removed policies, private-file validation, locked
+  accounts, changed identities, busy jobs, capacity failures and interruptions.
+- Five [native scheduling groups](tests/acceptance_mail_backup_policy_linux.py)
+  pass on the marked AlmaLinux 9.8 guest with SELinux enforcing. The actual
+  hardened systemd service produces and verifies a snapshot, a second invocation
+  does not replay it, and the opt-in UTC timer activates without being enabled.
+  CLI lock contention preserves the due policy. Read-only configuration preserves
+  control-database bytes, policy inventory and native service PIDs.
+- Real IMAPS reads a scheduled snapshot restored into a separate folder tree.
+  Newer inbox mail and existing mail-domain/mailbox/alias records remain intact.
+  An injected interruption leaves the durable attempt and native mail checkpoint;
+  neither another scheduled run nor acknowledgement can bypass recovery. Explicit
+  message recovery then acknowledgement resumes future scheduling without replay.
+- Policy removal retains synthetic messages and snapshots. The native fixture
+  sends no Internet mail and leaves its timer stopped and disabled. The tests do
+  not establish Internet delivery, independent-server recovery or production load.
+
+Scheduling remains root-only and opt-in on the canonical managed installation.
+It briefly pauses the panel and native SMTP/IMAP services once per selected
+mailbox. Local manual and scheduled snapshots share the existing 64-directory,
+2 GB storage ceiling; no old copy is automatically deleted. Snapshot content is
+unencrypted. Customer scheduling, alerts, automatic mail retention, offsite
+protection, clean-host recovery and independent security review remain open.
+Ordinary upgrades do not activate mail or the timer, change routing/DNS or open
+ports. See [MAIL_BACKUPS.md](MAIL_BACKUPS.md).
+
+---
+
 # Development snapshot 0.4.5 — 25 November 2026
 
 The capability catalog records **253 workflows: 53 Available, 31 Partial and

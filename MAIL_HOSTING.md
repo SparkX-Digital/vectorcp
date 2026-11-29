@@ -220,7 +220,8 @@ Retained staging consumes mail-volume capacity; inspect it and preserve needed
 copies as root before reclaiming it. There is no automatic removal workflow.
 
 This is **local message recovery**, separate from website backup/restore and
-portable account transfers. Scheduling, automatic retention, encrypted/offsite
+portable account transfers. Version 0.4.6 adds opt-in owner-only [UTC schedules](MAIL_BACKUPS.md).
+Automatic retention, encrypted/offsite
 mail backups, cross-server import, clean-host reconstruction of accounts/aliases,
 queue recovery and a customer/reseller recovery interface remain open. Local
 snapshots on the same server do not protect against server loss. Consult the
