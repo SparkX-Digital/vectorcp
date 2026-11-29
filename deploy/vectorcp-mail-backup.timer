@@ -1,0 +1,11 @@
+[Unit]
+Description=Check opt-in VectorCP mail backup schedules
+
+[Timer]
+OnCalendar=*-*-* *:0/15:00 UTC
+Persistent=true
+RandomizedDelaySec=30
+Unit=vectorcp-mail-backup.service
+
+[Install]
+WantedBy=timers.target
