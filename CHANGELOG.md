@@ -26,6 +26,8 @@ Planned capabilities remain in the roadmap.
 
 - Website documentation links to a section of another guide now retain their
   destination and section anchor instead of rendering as plain text.
+- The email workspace links to the manual encrypted-copy guide and distinguishes
+  that workflow from the automatic offsite schedules still planned.
 
 ### Development limits
 
