@@ -10,6 +10,31 @@ checksums, versioning and publication rules.
 Future changes will be recorded here after implementation and verification.
 Planned capabilities remain in the roadmap.
 
+## 0.4.9 — 30 November 2026 · Draft development candidate
+
+### Added
+
+- Opt-in required encrypted copies for root-only mail schedules. Each attempt
+  keeps its new verified local snapshot and succeeds only after a verified private
+  SFTP receipt. Destination/recipient pins are checked before maintenance and send.
+- Keep-all storage enforced for required copies. Transfer, verification and
+  capacity failures preserve old and new snapshots; no remote deletion is added.
+- Private version-2 policy metadata, preventing older runtimes from silently
+  treating an encrypted policy as local-only. Legacy local-only schedules remain
+  compatible without optional encryption tools. Interrupted sends are not replayed.
+- A prepared native scheduling extension for the marked disposable guest, covering
+  the actual hardened service, pinned-host-key refusal, drift and acknowledgement.
+
+### Development limits
+
+- **Draft only: native hardened-service acceptance is pending.** This candidate
+  is not merged, published as a website download or deployed. Local checks use real age
+  with a private filesystem SFTP stand-in; they do not prove native networking.
+- Required copies keep all local snapshots and receipts within the existing
+  capacity limits. Remote-aware retention, alerts, customer scheduling and
+  clean-host/cross-server reconstruction remain open. No upgrade activates a
+  timer, mail, optional tools, configuration, listeners or routing changes.
+
 ## 0.4.8 — 30 November 2026 · Development snapshot
 
 ### Added

@@ -1,11 +1,13 @@
-# Scheduled local mail snapshots
+# Scheduled mail snapshots
 
-Development source **0.4.8** includes opt-in count retention to root-only daily, weekly
-and monthly UTC schedules
-for the optional managed native mail profile. It uses the existing verified
+Development source **0.4.9 is a draft candidate**, awaiting native hardened-service
+acceptance. It adds optional required encrypted SFTP copies to root-only daily,
+weekly and monthly UTC schedules for the optional managed native mail profile.
+Local-only schedules and count retention remain supported. It uses the existing verified
 [local message snapshot and additive restore](MAIL_HOSTING.md#local-message-snapshots-and-additive-recovery)
-process. This is local protection on the same server, not offsite or whole-account
-disaster recovery. Website schedules and their retention are separate.
+process. Local-only snapshots remain on the same server. Required copies use the
+existing bounded encrypted transport; they do not reconstruct a clean host or a
+whole account. Website schedules and their retention are separate.
 
 ## Configure and check
 
@@ -43,11 +45,11 @@ this file or edit it through a customer website.
 The source includes service templates. An ordinary application upgrade does not
 install, enable or start this timer. After reviewing and deploying the matching
 source, change to the extracted source tree (the example assumes
-`/root/VectorCP-0.4.8`) and install its templates as root. The active runtime at
+`/root/VectorCP-0.4.9`) and install its templates as root. The active runtime at
 `/opt/vectorcp` does not contain the source archive's `deploy` directory.
 
 ```sh
-cd /root/VectorCP-0.4.8
+cd /root/VectorCP-0.4.9
 sudo install -m 0644 deploy/vectorcp-mail-backup.service /etc/systemd/system/
 sudo install -m 0644 deploy/vectorcp-mail-backup.timer /etc/systemd/system/
 sudo systemd-analyze verify /etc/systemd/system/vectorcp-mail-backup.service \
@@ -73,7 +75,11 @@ The next due time and running-attempt record are persisted **before** mail
 maintenance starts. No application Engine is constructed to inspect or configure
 schedules, so checks do not recover or change hosting jobs.
 
-The service has a five-minute timeout and no automatic restart. Native mail stays
+The candidate service has a **20-minute overall timeout** and no automatic restart.
+Snapshot maintenance completes and services restart before encryption or network
+transfer. The maintenance lock stays held during transfer; other applied mail
+commands refuse overlap. A tick cannot overlap the same running service. If a
+slow transfer spans timer boundaries, later mailboxes wait for a subsequent tick. Native mail stays
 optional. Installing these files does not activate mail, alter external routing,
 change DNS or open any port. Use the service only on a supported canonical
 installation; do not apply a fresh installer to an occupied hosting server.
@@ -126,6 +132,73 @@ Stopping the timer prevents future triggers; it does not abort an already runnin
 snapshot. Wait for the service to finish before upgrades or other maintenance.
 All applied commands share the native profile-maintenance lock. Concurrent
 recovery, profile changes and schedule commands refuse overlapping mutations.
+
+## Required encrypted copies (draft candidate)
+
+This section describes the **0.4.9 candidate**. Its native hardened-service/SFTP
+acceptance is pending; keep the existing runtime until that gate passes. Ordinary
+upgrades do not activate the timer, install optional tools or configure storage.
+
+First prepare the optional age tools, root-private recovery identity, pinned SFTP
+destination and independent key/receipt custody from [the encrypted mail guide](MAIL_OFFSITE.md).
+Use keys under the private state directory: the hardened service hides `/root`
+and home directories. Manually send and fetch a small snapshot before scheduling.
+The remote folder must already exist; read-only checks never contact it.
+
+```sh
+sudo python3 -m vectorcp.mail_backup_policy configure \
+  --mailbox user@example.net --frequency daily --hour 2 --keep 0 --offsite required
+# Review the pinned destination, recipient and keep-all setting first:
+sudo python3 -m vectorcp.mail_backup_policy configure \
+  --mailbox user@example.net --frequency daily --hour 2 --keep 0 --offsite required --apply
+sudo python3 -m vectorcp.mail_backup_policy run
+```
+
+`--offsite required` pins the destination ID, host/user/port/folder binding and
+public age recipient. A required attempt succeeds only after its new snapshot is
+uploaded, downloaded, authenticated and verified, and a private receipt is saved.
+Status records `last_snapshot` before transfer and `last_offsite_copy` after the
+receipt succeeds. Both old and new local snapshots remain retained on transfer,
+verification, receipt or capacity failure. There is no deletion in this mode.
+
+Required mode enforces **`--keep 0`**. Enabling it on a count-retaining policy
+without explicitly choosing zero is refused; count retention is not silently
+reset. Omit `--offsite` to preserve the current mode and pin when changing or
+pausing a schedule. A changed destination or recipient stops a due run before
+consuming its attempt or pausing services. Inspect the change and explicitly
+configure `--offsite required` again only when that rebind is intended. Sending
+rechecks the pin after snapshot completion; drift then leaves a failed attempt
+with its new local snapshot preserved. Rotating an SSH authentication key without
+changing the destination or recipient does not change this binding.
+An invalid oldest-due policy stays due and can block later policies; inspect the
+journal and repair or pause it rather than waiting for another timer tick.
+
+A failed transfer is not automatically retried for the same snapshot. The next
+scheduled interval may create a new one. Inspect private status and receipts and
+use the separate manual send/fetch commands for retained snapshots. Process loss
+can leave a valid receipt even when status remains `running` with an empty
+`last_offsite_copy`; inspect receipts before acknowledgement. No interrupted
+upload is replayed and no remote orphan is adopted or removed automatically.
+
+The shared **64-directory/2 GB snapshot allowance** and **128-receipt limit** still
+apply. The new local snapshot must fit first; temporary encryption/verification
+space is checked afterwards. A local snapshot can therefore be saved even when
+transport staging cannot fit. No space is reclaimed to make a replacement or
+transfer succeed. Monitor growth and keep independent recovery material; without
+owner maintenance a keep-all schedule eventually reaches its capacity limit.
+
+`--offsite off` explicitly stops future automatic sends and retains existing
+snapshots and receipts. It permits local-only count retention again. Enabling a
+keep count on that same policy can reclaim its earlier scheduled snapshots after
+a later verified replacement, including copies created in required mode. To keep
+those outside future rotation, remove the policy and create a new one instead;
+removal preserves copies and a new policy has a separate lineage.
+
+Encrypted policies use private metadata **version 2**, so older runtimes refuse
+them instead of reporting a local-only attempt as remotely protected. Legacy
+version-1 policies remain local-only and need no age tools. Before any downgrade,
+stop the timer and review the policy format; do not edit its version to bypass a
+refusal. Configuration, acknowledgement and status do not clear recovery markers.
 
 ## Optional retention
 
@@ -198,12 +271,26 @@ manual copies and other mailboxes' copies.
 Snapshots contain private delivered message content and are unencrypted. They
 exclude queued/temporary mail, credentials, accounts/aliases, configuration,
 subscriptions and UID/index state. Manual [encrypted SFTP snapshot copies](MAIL_OFFSITE.md)
-are separate from scheduling: local retention does not wait for an upload.
-Automatic offsite mail schedules, clean-host reconstruction, cross-server restore, customer/reseller
+can also be required by the draft schedule mode above. Local-only retention does
+not wait for manual uploads. Remote-aware retention, clean-host reconstruction,
+cross-server restore, customer/reseller
 schedule controls and delivery alerts remain open. Loss of this server can lose
 both the mailbox and its local snapshots.
 
 ## Verification
+
+The 0.4.9 candidate adds `tests/test_mail_scheduled_offsite.py`: actual age with a
+private filesystem transport stand-in covers read-only checks, pinned binding
+drift, receipt-gated success, transfer/verification/capacity failures, interrupted
+receipt publication and preserve-only pause/opt-out/removal. Policy checks also
+cover legacy no-tool compatibility, strict metadata and the count-retention guard.
+These local tests do not establish actual hardened-service networking.
+Native acceptance for this candidate remains pending.
+The prepared extension `tests/acceptance_mail_offsite_linux.py --apply --scheduled`
+adds the actual hardened service, real pinned-key refusal, pre-maintenance drift
+and explicit acknowledgement after injected post-receipt process loss. It has not
+been run for this candidate yet; keep it on the marked disposable guest only.
+
 
 `tests/test_mail_backup_policy.py` covers no-write checks, monthly clamping,
 downtime coalescing, one-mailbox dispatch, paused/removed policies, identity and
