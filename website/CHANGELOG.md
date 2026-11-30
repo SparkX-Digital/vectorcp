@@ -1,5 +1,19 @@
 # Website maintenance history
 
+## Unpublished 0.4.9 candidate — 30 November 2026
+
+- Prepare candidate documentation for required scheduled encrypted mail copies.
+  Keep native acceptance pending and preserve the previous immutable 0.4.8 ZIP.
+- Label candidate builds explicitly instead of inheriting merged-source native
+  acceptance claims. Do not publish this candidate website before its gates pass.
+
+## 0.4.8-site.1 — 30 November 2026 · Encrypted mail guidance
+
+- Publish the dated 0.4.8 snapshot, encrypted-copy guide and private-receipt
+  limits. Keep 0.4.7 and earlier download bytes unchanged.
+- Preserve section anchors in links between documentation pages. Link the manual
+  encrypted workflow from mail guidance and keep remaining schedule gaps visible.
+
 ## 0.4.7-site.1 — 30 November 2026 · Mail retention guidance
 
 - Publish the dated 0.4.7 development snapshot and check-first owner retention
