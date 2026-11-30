@@ -92,6 +92,8 @@ def check(root):
     rendered = namespace['markdown']('Allow TCP 25, 587 and\n993. Use TLS.\n\n## Added\n\n## Added\n\n```sh\necho "<safe>"\n```')
     assert '<p>Allow TCP 25, 587 and 993. Use TLS.</p>' in rendered
     assert 'id="added-2"' in rendered and '&lt;safe&gt;' in rendered
+    section_link = namespace['inline']('[Recovery](MAIL_HOSTING.md#local-message-snapshots-and-additive-recovery)')
+    assert section_link == '<a href="/docs/mail_hosting/#local-message-snapshots-and-additive-recovery">Recovery</a>'
     print(json.dumps({'html_pages': len(pages), 'local_links': links, 'search_guides': len(entries), 'checksums': 'passed', 'renderer_regressions': 'passed'}))
 
 

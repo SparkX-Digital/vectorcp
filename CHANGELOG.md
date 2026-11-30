@@ -10,6 +10,34 @@ checksums, versioning and publication rules.
 Future changes will be recorded here after implementation and verification.
 Planned capabilities remain in the roadmap.
 
+## 0.4.8 — 30 November 2026 · Development snapshot
+
+### Added
+
+- Root-only manual encrypted SFTP transport for verified mail snapshots, using
+  optional age tools, pinned SSH host keys and root-private receipts. Uploads are
+  downloaded, authenticated and checked message by message before success.
+- Receipt-bound fetch of missing local snapshots, preserving existing copies and
+  mailbox/account identity. Message restore remains a separate additive command.
+- Bounded regular-file archive handling, private staging and explicit owner
+  preparation/failure guidance. No remote paths or credentials come from HTTP.
+
+### Fixed
+
+- Website documentation links to a section of another guide now retain their
+  destination and section anchor instead of rendering as plain text.
+- The email workspace links to the manual encrypted-copy guide and distinguishes
+  that workflow from the automatic offsite schedules still planned.
+
+### Development limits
+
+- Manual transport only: local retention does not wait for remote protection.
+  Independent key/receipt custody, automatic offsite schedules, clean-host and
+  cross-server recovery remain open. Local snapshots/staging stay unencrypted.
+- The native SFTP fixture runs on the same disposable guest. It does not establish
+  independent offsite storage or Internet mail delivery. Upgrades do not install
+  optional tools, configure storage, activate mail or change routing/listeners.
+
 ## 0.4.7 — 30 November 2026 · Development snapshot
 
 ### Added
