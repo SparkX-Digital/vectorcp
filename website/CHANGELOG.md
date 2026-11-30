@@ -1,5 +1,12 @@
 # Website maintenance history
 
+## 0.4.7-site.1 — 30 November 2026 · Mail retention guidance
+
+- Publish the dated 0.4.7 development snapshot and check-first owner retention
+  procedure. Explain lineage scope, replacement capacity and interrupted deletion.
+- Preserve existing source downloads, including the frozen 0.4.6 archive and
+  checksum. Keep offsite/encrypted protection and wider recovery limits visible.
+
 ## 0.4.6-site.1 — 29 November 2026 · Mail schedule guidance
 
 - Publish the dated 0.4.6 source snapshot, owner-only mail schedule guide and

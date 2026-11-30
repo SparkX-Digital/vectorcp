@@ -336,7 +336,11 @@ class Recovery:
         self.mail.stop()
         self.start_panel()
 
-    def backup(self, address, apply=False):
+    def backup(self, address, apply=False, schedule=None):
+        if schedule is not None and (not isinstance(schedule, dict) or set(schedule) != {'id', 'sequence'}
+                or not isinstance(schedule['id'], str) or not IDENT.fullmatch(schedule['id'])
+                or type(schedule['sequence']) is not int or not 1 <= schedule['sequence'] <= 2**53):
+            raise Fault('The mail snapshot schedule provenance is invalid.')
         with self.db() as db:
             self.healthy(db); box = self.mailbox(db, address)
         inventory = self.inventory(box)
@@ -358,6 +362,8 @@ class Recovery:
             folders, entries, size, vsize = self.inventory(box, stage / 'messages')
             self.snapshot_room(0, adding=False)
             snapshot = dict(box, version=1, id=ident, created=int(time.time()), folders=folders, messages=entries, bytes=size, virtual_bytes=vsize)
+            if schedule is not None:
+                snapshot['schedule'] = dict(schedule)
             self.write(stage / 'manifest.json', json.dumps(snapshot, ensure_ascii=True, sort_keys=True) + '\n')
             self.mail.fsync(stage / 'messages'); self.mail.fsync(stage)
             os.rename(stage, self.root / ident); self.mail.fsync(self.root)

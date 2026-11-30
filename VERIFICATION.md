@@ -1,3 +1,45 @@
+# Development snapshot 0.4.7 — 30 November 2026
+
+The capability catalog remains **253 workflows: 53 Available, 32 Partial and
+168 Planned**. Owner-only mail schedules now support optional lineage-scoped
+count retention after a verified replacement. Whole-account/component schedules,
+encrypted/offsite mail protection and independent recovery remain open.
+
+- **271 Python unit/HTTP checks** pass, including **15 retention checks**.
+  The 44 focused retention, scheduling and message-recovery checks also pass on
+  native Python 3.9. Cases cover manual/legacy/other-policy preservation, clock
+  rollback, opt-out, removed/recreated policies, failed replacements, corrupt
+  copies, unsafe entries/links, partial unlink, changed survivors, filesystem
+  failure, private journal validation and blocked replay/acknowledgement.
+- Eight [native retention/scheduling groups](tests/acceptance_mail_retention_linux.py)
+  pass on the marked AlmaLinux 9.8 guest with SELinux enforcing. The actual
+  hardened service rotates only the new synthetic policy's old copies. Manual,
+  older-lineage and unrelated snapshots stay intact; private evidence copies of
+  intentionally reclaimed synthetic snapshots are retained outside rotation.
+- Injected process loss during unlink leaves a private durable inventory. The CLI
+  blocks scheduled replay and ordinary acknowledgement. Read-only recovery leaves
+  native service PIDs and policy bytes unchanged; explicit recovery verifies the
+  protected copies and finishes only the recorded deletion.
+- Real IMAPS reads a retained snapshot restored into a new folder tree after
+  rotation. Newer inbox mail and all original mail-domain/mailbox/alias records
+  survive. Policy removal retains the remaining copies. The fixture leaves its
+  timer stopped/disabled and sends no Internet mail.
+- Native timer readiness checks accommodate the initial persistent no-op trigger
+  before systemd publishes its next deadline, and stop the test timer in a
+  `finally` block. No service scheduling behavior changes.
+
+Retention is disabled by default. An owner can explicitly keep 1–16 copies from
+one policy or keep everything with zero. Existing snapshots are never adopted;
+new provenance starts on the next applied policy change/attempt. A replacement
+must fit before any deletion, so capacity failures preserve old copies. All
+snapshots still share the bounded local storage ceiling and are unencrypted.
+This does not establish Internet delivery, clean-host/offsite recovery, production
+load acceptance or an independent security audit. Ordinary upgrades do not
+activate native mail, timers or retention, change routing/DNS or open ports.
+See [MAIL_BACKUPS.md](MAIL_BACKUPS.md) for check-first commands and limits.
+
+---
+
 # Development snapshot 0.4.6 — 29 November 2026
 
 The capability catalog records **253 workflows: 53 Available, 32 Partial and

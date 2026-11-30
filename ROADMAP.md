@@ -1,8 +1,8 @@
 # VectorCP roadmap
 
 VectorCP aims to become a complete open-source hosting control panel for server
-owners, resellers and customers. The current development snapshot is **0.4.6**
-(29 November 2026). The frozen **0.4.2** download remains available. [FEATURES.md](FEATURES.md) is the detailed capability map;
+owners, resellers and customers. The current development snapshot is **0.4.7**
+(30 November 2026). The frozen **0.4.2** download remains available. [FEATURES.md](FEATURES.md) is the detailed capability map;
 [VERIFICATION.md](VERIFICATION.md) records what has actually been exercised.
 [PRODUCT.md](PRODUCT.md) defines the self-hosted product contract and
 [CAPABILITIES.md](CAPABILITIES.md) lists the individual workflows.

@@ -1,6 +1,7 @@
 # Scheduled local mail snapshots
 
-Development source **0.4.6** adds root-only daily, weekly and monthly UTC schedules
+Development source **0.4.7** adds opt-in count retention to root-only daily, weekly
+and monthly UTC schedules
 for the optional managed native mail profile. It uses the existing verified
 [local message snapshot and additive restore](MAIL_HOSTING.md#local-message-snapshots-and-additive-recovery)
 process. This is local protection on the same server, not offsite or whole-account
@@ -42,11 +43,11 @@ this file or edit it through a customer website.
 The source includes service templates. An ordinary application upgrade does not
 install, enable or start this timer. After reviewing and deploying the matching
 source, change to the extracted source tree (the example assumes
-`/root/VectorCP-0.4.6`) and install its templates as root. The active runtime at
+`/root/VectorCP-0.4.7`) and install its templates as root. The active runtime at
 `/opt/vectorcp` does not contain the source archive's `deploy` directory.
 
 ```sh
-cd /root/VectorCP-0.4.6
+cd /root/VectorCP-0.4.7
 sudo install -m 0644 deploy/vectorcp-mail-backup.service /etc/systemd/system/
 sudo install -m 0644 deploy/vectorcp-mail-backup.timer /etc/systemd/system/
 sudo systemd-analyze verify /etc/systemd/system/vectorcp-mail-backup.service \
@@ -126,19 +127,77 @@ snapshot. Wait for the service to finish before upgrades or other maintenance.
 All applied commands share the native profile-maintenance lock. Concurrent
 recovery, profile changes and schedule commands refuse overlapping mutations.
 
+## Optional retention
+
+Policies keep all copies by default. To retain only the newest **1–16 copies from
+this policy**, explicitly configure `--keep N`. Omit `--keep` when changing a
+schedule to preserve its current setting; use `--keep 0` to stop automatic
+reclamation. Configuration, pause and removal never delete a copy by themselves.
+
+```sh
+sudo python3 -m vectorcp.mail_backup_policy configure \
+  --mailbox user@example.net --frequency daily --hour 2 --keep 7
+# After reviewing the proposed identity, next due time and keep value:
+sudo python3 -m vectorcp.mail_backup_policy configure \
+  --mailbox user@example.net --frequency daily --hour 2 --keep 7 --apply
+```
+
+Reclamation happens only after a new scheduled snapshot completes and passes
+content verification. The policy has a private lineage ID and increasing attempt
+sequence. Rotation uses this sequence, so a clock correction cannot make a newer
+copy appear older. Manual copies, copies made before lineage tracking, other
+mailboxes, and removed/recreated policies' copies are never adopted or deleted.
+A legacy policy gains tracking on its next applied configuration or attempt;
+retention remains disabled unless the owner explicitly chooses a keep count.
+
+The replacement must fit **before** any old copy is removed. At the shared
+storage ceiling, or if the new backup fails, retention does not delete first to
+make room. Reserve space for one replacement and monitor untracked/manual copies.
+If a tracked copy is corrupt, linked or contains unknown entries, rotation refuses
+rather than silently discarding evidence. A verified new copy may still have been
+saved; inspect status and retained copies after an error.
+
+### Interrupted reclamation
+
+Before deletion, the root-only mode-0600 file
+`/var/lib/vectorcp/mail-retention-pending.json` records exact manifest hashes and
+which copies to preserve or reclaim. Snapshot files are removed individually;
+unknown files and live mailbox directories are never recursively deleted.
+A process loss or filesystem failure can leave a partially reclaimed old copy.
+Scheduling, policy edits/removal and ordinary attempt acknowledgement then stop.
+Use this separate check-first procedure; it does not pause mail or replay a backup:
+
+```sh
+sudo python3 -m vectorcp.mail_backup_policy status
+sudo python3 -m vectorcp.mail_backup_policy retention-recover
+# Review the preserved and reclaimable IDs before continuing:
+sudo python3 -m vectorcp.mail_backup_policy retention-recover --apply
+```
+
+Recovery requires healthy managed mail, the original available mailbox/account,
+unchanged policy identity, verified protected copies and a matching inventory of
+every remaining file. It removes only the recorded older files and clears the
+checkpoint after completion. If verification fails, preserve the checkpoint and
+remaining data for root inspection; do not delete it or edit the policy to bypass
+recovery. Ordinary message/profile recovery cannot clear this checkpoint. After
+retention recovery completes, the next due time remains the one consumed before
+the backup; the attempt is not replayed. If deletion completed but the process
+stopped before saving final status, inspect remaining copies before using normal
+attempt acknowledgement.
+
 ## Capacity and remaining work
 
 Manual and scheduled mail snapshots share the **64 snapshot/partial-directory,
 2 GB local storage** ceiling, the 256 MB per-mailbox recovery limit and the
-existing free-space headroom checks. **No snapshots are automatically deleted.**
-Plan capacity, monitor growth and preserve needed copies privately as root before
-reclaiming storage. Removing/pausing a policy retains every snapshot, including
+existing free-space headroom checks. Automatic reclamation requires the explicit
+policy keep setting above; the default retains every copy. Plan capacity, monitor
+growth and preserve needed copies privately as root before reclaiming storage.
+Removing/pausing a policy retains every snapshot, including
 manual copies and other mailboxes' copies.
 
 Snapshots contain private delivered message content and are unencrypted. They
 exclude queued/temporary mail, credentials, accounts/aliases, configuration,
-subscriptions and UID/index state. Automatic retention, encrypted/offsite mail
-backups, clean-host reconstruction, cross-server restore, customer/reseller
+subscriptions and UID/index state. Encrypted/offsite mail backups, clean-host reconstruction, cross-server restore, customer/reseller
 schedule controls and delivery alerts remain open. Loss of this server can lose
 both the mailbox and its local snapshots.
 
@@ -147,8 +206,10 @@ both the mailbox and its local snapshots.
 `tests/test_mail_backup_policy.py` covers no-write checks, monthly clamping,
 downtime coalescing, one-mailbox dispatch, paused/removed policies, identity and
 locked-account refusals, private-file validation, capacity preservation and
-interrupted-attempt acknowledgement. Existing backup-policy tests cover daily,
-weekly and leap-year UTC boundaries.
+interrupted-attempt acknowledgement. `tests/test_mail_retention.py` covers policy
+lineage, clock rollback, opt-out, legacy preservation, failed replacements, corrupt
+copies, partial deletion, protected-copy validation and recovery barriers.
+Existing backup-policy tests cover daily, weekly and leap-year UTC boundaries.
 
 The opt-in `tests/acceptance_mail_backup_policy_linux.py --apply` requires the
 marked loopback-only disposable AlmaLinux guest. It exercises the actual hardened
@@ -156,3 +217,9 @@ systemd service and timer, CLI lock contention, private policy storage, verified
 snapshots, real IMAPS restore with newer-message preservation, interrupted native
 maintenance and explicit recovery. It retains synthetic mail and snapshots and
 sends no Internet mail. Never run acceptance fixtures on customer servers.
+
+`tests/acceptance_mail_retention_linux.py --apply` extends those native checks
+with actual hardened-service rotation, private evidence copies of synthetic
+messages, interrupted unlink/recovery and real IMAPS restore after rotation. Only
+new synthetic copies from the test's own policy lineage are reclaimed; original
+snapshots and live mail remain preserved. Never run this on a customer server.

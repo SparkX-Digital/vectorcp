@@ -10,6 +10,25 @@ checksums, versioning and publication rules.
 Future changes will be recorded here after implementation and verification.
 Planned capabilities remain in the roadmap.
 
+## 0.4.7 — 30 November 2026 · Development snapshot
+
+### Added
+
+- Opt-in root-only mail snapshot retention: keep the newest 1–16 copies from an
+  existing schedule, or keep everything by default. Private lineage IDs and
+  durable attempt sequences preserve manual, legacy and other policies' copies.
+- Reclamation after a fully verified replacement, with exact private inventories
+  and an explicit check-first recovery command for interrupted deletion. Unknown
+  files, changed identities, links and corrupt protected copies stop reclamation.
+
+### Development limits
+
+- The replacement must fit before rotation; capacity or backup failure never
+  deletes first. Policy removal, pause and configuration retain existing copies.
+  This remains same-server protection. Encryption/offsite storage, customer
+  scheduling, alerts and clean-host recovery are separate work. Ordinary upgrades
+  do not activate mail, timers, retention, routing changes or new ports.
+
 ## 0.4.6 — 29 November 2026 · Development snapshot
 
 ### Added

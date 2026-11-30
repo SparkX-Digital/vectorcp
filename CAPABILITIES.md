@@ -36,7 +36,8 @@ domains, scoped mailboxes/aliases, SMTP/IMAPS, quotas, access-publication recove
 and root-only local message snapshots with additive restore. Webmail, broader
 routing, filtering, signing and offsite mail recovery remain open;
 owner-only local [mail schedules](MAIL_BACKUPS.md) select up to eight existing
-mailboxes. Broader account/component schedules and mail retention remain open.
+mailboxes with opt-in lineage-scoped count retention. Broader account/component
+schedules and offsite mail protection remain open.
 Loopback native acceptance does not establish Internet delivery.
 
 Stable IDs identify work items and acceptance evidence. A row is a user workflow,

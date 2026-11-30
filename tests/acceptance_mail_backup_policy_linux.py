@@ -112,9 +112,17 @@ def main():
     assert saved == policy.path.read_bytes()
     assert records() == before_records
     # Exercise timer activation while the policy is not due, then turn it off.
-    subprocess.run(['systemctl', 'start', 'vectorcp-mail-backup.timer'], check=True)
-    assert subprocess.check_output(['systemctl', 'show', '-p', 'NextElapseUSecRealtime', '--value', 'vectorcp-mail-backup.timer'], text=True).strip()
-    subprocess.run(['systemctl', 'stop', 'vectorcp-mail-backup.timer'], check=True)
+    try:
+        subprocess.run(['systemctl', 'start', 'vectorcp-mail-backup.timer'], check=True)
+        # Persistent timers can briefly trigger their initial no-op service before
+        # systemd publishes the next calendar deadline. Wait for actual readiness.
+        deadline = time.monotonic() + 10
+        while not subprocess.check_output(['systemctl', 'show', '-p', 'NextElapseUSecRealtime', '--value', 'vectorcp-mail-backup.timer'], text=True).strip():
+            if time.monotonic() >= deadline:
+                raise AssertionError('Timer did not publish its next calendar deadline')
+            time.sleep(0.1)
+    finally:
+        subprocess.run(['systemctl', 'stop', 'vectorcp-mail-backup.timer'], check=True)
     passed('real hardened systemd service saves and verifies one snapshot, coalesces downtime and does not rerun; opt-in timer parses and remains disabled')
     client = mailbox()
     assert client.append('INBOX', '()', imaplib.Time2Internaldate(1700000001), data.replace(name.encode(), (name + '-newer').encode()))[0] == 'OK'
