@@ -1,3 +1,39 @@
+# Development snapshot 0.4.8 — 30 November 2026
+
+The catalog remains **253 workflows: 53 Available, 32 Partial and 168 Planned**.
+Owner-only manual [encrypted SFTP mail copies](MAIL_OFFSITE.md) extend existing
+snapshot recovery. Automatic offsite mail schedules, independent storage and
+clean-host reconstruction remain open. Earlier dated evidence below describes
+its corresponding immutable snapshots.
+
+- **283 local Python unit/HTTP checks** pass, including **12 new offsite cases**
+  with actual age tools. The 12 focused cases also pass on native Python 3.9.
+  Checks cover no-network preflight, private receipt/key validation, encryption,
+  matching-hash authentication failure, existing/missing copy preservation,
+  interrupted receipt/fetch publication, capacity, identity and unsafe archives.
+- Four [native encrypted-mail groups](tests/acceptance_mail_offsite_linux.py)
+  pass on AlmaLinux 9.8 with SELinux enforcing. Real age and pinned restricted
+  SFTP round trips preserve database bytes and native service PIDs. A wrong host
+  key or altered ciphertext is refused without replacing a local snapshot.
+- A missing snapshot is fetched and explicitly restored through real IMAPS into
+  a separate recovered folder, preserving newer inbox mail and access records.
+  A maximum **256 MB message snapshot** also sends and verifies under a **256 MB
+  memory scope**, without restoring the large fixture into a live mailbox.
+- The fixture retains synthetic local/encrypted remote copies and stops its
+  extra listener and configuration afterwards. SFTP uses another restricted user
+  on the **same guest**, not an independent offsite machine. No Internet mail is
+  sent. The guest is separate from customer services.
+
+This bounded, root-only workflow requires optional age tools and owner-managed
+private keys, receipts and pinned SFTP configuration. Local snapshots/staging
+remain unencrypted; backup retention does not wait for remote protection. Remote
+scheduling, discovery/deletion, key rotation/import, clean-host/cross-server
+recovery, production load acceptance and an independent security audit are not
+established. Ordinary upgrades activate no tools, destination, mail, timers,
+listeners or routing. See the owner guide for capacity and crash handling.
+
+---
+
 # Development snapshot 0.4.7 — 30 November 2026
 
 The capability catalog remains **253 workflows: 53 Available, 32 Partial and

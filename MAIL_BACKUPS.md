@@ -1,6 +1,6 @@
 # Scheduled local mail snapshots
 
-Development source **0.4.7** adds opt-in count retention to root-only daily, weekly
+Development source **0.4.8** includes opt-in count retention to root-only daily, weekly
 and monthly UTC schedules
 for the optional managed native mail profile. It uses the existing verified
 [local message snapshot and additive restore](MAIL_HOSTING.md#local-message-snapshots-and-additive-recovery)
@@ -43,11 +43,11 @@ this file or edit it through a customer website.
 The source includes service templates. An ordinary application upgrade does not
 install, enable or start this timer. After reviewing and deploying the matching
 source, change to the extracted source tree (the example assumes
-`/root/VectorCP-0.4.7`) and install its templates as root. The active runtime at
+`/root/VectorCP-0.4.8`) and install its templates as root. The active runtime at
 `/opt/vectorcp` does not contain the source archive's `deploy` directory.
 
 ```sh
-cd /root/VectorCP-0.4.7
+cd /root/VectorCP-0.4.8
 sudo install -m 0644 deploy/vectorcp-mail-backup.service /etc/systemd/system/
 sudo install -m 0644 deploy/vectorcp-mail-backup.timer /etc/systemd/system/
 sudo systemd-analyze verify /etc/systemd/system/vectorcp-mail-backup.service \
@@ -197,7 +197,9 @@ manual copies and other mailboxes' copies.
 
 Snapshots contain private delivered message content and are unencrypted. They
 exclude queued/temporary mail, credentials, accounts/aliases, configuration,
-subscriptions and UID/index state. Encrypted/offsite mail backups, clean-host reconstruction, cross-server restore, customer/reseller
+subscriptions and UID/index state. Manual [encrypted SFTP snapshot copies](MAIL_OFFSITE.md)
+are separate from scheduling: local retention does not wait for an upload.
+Automatic offsite mail schedules, clean-host reconstruction, cross-server restore, customer/reseller
 schedule controls and delivery alerts remain open. Loss of this server can lose
 both the mailbox and its local snapshots.
 
