@@ -1,6 +1,7 @@
 """Root-only, opt-in UTC scheduling of verified local mail snapshots.
 
-No application Engine, automatic recovery, deletion or offsite transport. A
+No application Engine, automatic recovery or offsite transport. Optional count
+retention reclaims only this policy's copies after a verified new snapshot. A
 durable attempt is consumed before mail is paused; interrupted work needs an
 explicit acknowledgement after the existing message-recovery procedure.
 """
@@ -9,6 +10,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import secrets
 import sqlite3
 import time
 
@@ -16,6 +18,7 @@ from .backup_policy import next_run
 from .core import Fault
 from .distribution import available
 from .mail_recovery import Recovery, present, regular, safe_directory
+from .mail_retention import MailRetention
 from . import mail_profile as profile
 
 MAX_POLICIES = 8
@@ -27,6 +30,7 @@ class MailBackupPolicy:
     def __init__(self, recovery):
         self.r = recovery
         self.path = recovery.state / 'mail-backup-policies.json'
+        self.retention = MailRetention(recovery)
 
     def load(self):
         safe_directory(self.r.state, private=True)
@@ -56,6 +60,16 @@ class MailBackupPolicy:
                         or any(c not in '0123456789abcdef' for c in row['last_snapshot'])))):
                 raise Fault('A mail backup policy is invalid; no attempt was started.')
             seen.add(row['address'])
+            fields = {'policy_id', 'sequence', 'keep'}
+            if fields & set(row) and (not fields <= set(row)
+                    or not isinstance(row['policy_id'], str) or len(row['policy_id']) != 24
+                    or any(c not in '0123456789abcdef' for c in row['policy_id'])
+                    or type(row['sequence']) is not int or not 0 <= row['sequence'] <= 2**53
+                    or type(row['keep']) is not int or not 0 <= row['keep'] <= 16):
+                raise Fault('The mail retention policy is invalid; no attempt was started.')
+        identities = [row['policy_id'] for row in value['policies'] if 'policy_id' in row]
+        if len(identities) != len(set(identities)):
+            raise Fault('Duplicate mail schedule identity; retention was refused.')
         return value
 
     def save(self, value):
@@ -69,11 +83,21 @@ class MailBackupPolicy:
             raise Fault('This mailbox customer or its reseller is locked; no scheduled snapshot was made.')
         return box
 
-    def configure(self, address, frequency, hour, weekday=0, monthday=1, paused=False, apply=False, now=None):
+    def barrier(self):
+        if present(self.retention.path):
+            raise Fault('An interrupted retention operation requires check-first retention-recover. No attempt or policy change was replayed.')
+
+    def lineage(self, row):
+        if 'policy_id' not in row:
+            row.update(policy_id=secrets.token_hex(12), sequence=0, keep=0)
+
+    def configure(self, address, frequency, hour, weekday=0, monthday=1, paused=False, apply=False, now=None, keep=None):
+        self.barrier()
         if (frequency not in ('daily', 'weekly', 'monthly')
                 or type(hour) is not int or not 0 <= hour <= 23
                 or type(weekday) is not int or not 0 <= weekday <= 6
-                or type(monthday) is not int or not 1 <= monthday <= 31 or type(paused) is not bool):
+                or type(monthday) is not int or not 1 <= monthday <= 31 or type(paused) is not bool
+                or (keep is not None and (type(keep) is not int or not 0 <= keep <= 16))):
             raise Fault('Choose a valid UTC frequency, hour, weekday and month day.')
         value = self.load()
         if any(row['last_status'] == 'running' for row in value['policies']):
@@ -91,6 +115,9 @@ class MailBackupPolicy:
                 current = {key: box[key] for key in IDENTITY}
                 current.update(last_started=0, last_status='never', last_snapshot='', last_error='')
                 value['policies'].append(current)
+        self.lineage(current)
+        if keep is not None:
+            current['keep'] = keep
         current.update(frequency=frequency, hour=hour, weekday=weekday, monthday=monthday,
                        enabled=not paused, next_run=next_run(now, frequency, hour, weekday, monthday))
         if apply:
@@ -98,6 +125,7 @@ class MailBackupPolicy:
         return {'check_only': not apply, 'policy': dict(current), 'timer_activation_required': True}
 
     def remove(self, address, apply=False):
+        self.barrier()
         value = self.load()
         if any(row['last_status'] == 'running' for row in value['policies']):
             raise Fault('Inspect and acknowledge the interrupted attempt before removing policies.')
@@ -110,6 +138,7 @@ class MailBackupPolicy:
         return {'check_only': not apply, 'address': address, 'snapshots_retained': True}
 
     def acknowledge(self, address, apply=False):
+        self.barrier()
         value = self.load()
         row = next((row for row in value['policies'] if row['address'] == address), None)
         if not row or row['last_status'] != 'running':
@@ -123,7 +152,23 @@ class MailBackupPolicy:
             self.save(value)
         return {'check_only': not apply, 'policy': dict(row)}
 
+    def recover_retention(self, apply=False):
+        value = self.load()
+        data = self.retention.load()
+        row = next((row for row in value['policies'] if row.get('policy_id') == data.get('policy_id')), None)
+        if not row:
+            raise Fault('The interrupted retention policy is missing; inspect its private checkpoint.')
+        with self.r.db() as db:
+            self.r.healthy(db)
+            self.bound_mailbox(db, row)
+        result = self.retention.recover(row, apply)
+        if apply:
+            row.update(last_status='succeeded', last_error='')
+            self.save(value)
+        return dict(result, policy=dict(row))
+
     def run(self, apply=False, now=None):
+        self.barrier()
         value = self.load()
         if any(row['last_status'] == 'running' for row in value['policies']):
             raise Fault('An interrupted mail backup requires message-recovery inspection and explicit acknowledgement. No attempt was replayed.')
@@ -141,18 +186,25 @@ class MailBackupPolicy:
             with self.r.db() as db:
                 self.bound_mailbox(db, row)
             return dict(self.r.backup(row['address']), next_run=row['next_run'])
+        self.lineage(row)
+        if row['sequence'] >= 2**53:
+            raise Fault('The schedule sequence limit was reached; retain its copies and create a new policy.')
+        row['sequence'] += 1
         row.update(last_status='running', last_started=now, last_error='',
                    next_run=next_run(now, row['frequency'], row['hour'], row['weekday'], row['monthday']))
         self.save(value)  # Advance and persist before the first backup mutation.
         try:
             with self.r.db() as db:
                 self.bound_mailbox(db, row)
-            result = self.r.backup(row['address'], apply=True)
+            result = self.r.backup(row['address'], apply=True, schedule={'id': row['policy_id'], 'sequence': row['sequence']})
             snapshot = self.r.read_snapshot(result['id'])
             self.r.identity(snapshot, row)
+            row['last_snapshot'] = result['id']
+            self.save(value)  # Retention recovery must identify the verified survivor.
+            retention = self.retention.rotate(row, result['id'])
             row.update(last_status='succeeded', last_snapshot=result['id'], last_error='')
             self.save(value)
-            return {'result': 'Verified local mail snapshot saved.', 'policy': dict(row), 'snapshot': result}
+            return {'result': 'Verified local mail snapshot saved.', 'policy': dict(row), 'snapshot': result, 'retention': retention}
         except Exception as error:
             # A killed process leaves "running". Known failures are recorded but
             # never clear the existing fail-closed mail checkpoint. A later tick
@@ -164,13 +216,14 @@ class MailBackupPolicy:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('status', 'configure', 'remove', 'run', 'acknowledge'))
+    parser.add_argument('action', choices=('status', 'configure', 'remove', 'run', 'acknowledge', 'retention-recover'))
     parser.add_argument('--mailbox')
     parser.add_argument('--frequency', choices=('daily', 'weekly', 'monthly'))
     parser.add_argument('--hour', type=int)
     parser.add_argument('--weekday', type=int, default=0, help='Monday=0 through Sunday=6')
     parser.add_argument('--monthday', type=int, default=1)
     parser.add_argument('--paused', action='store_true')
+    parser.add_argument('--keep', type=int, help='Opt-in schedule-owned snapshot count, 1–16; 0 keeps all. Omit to preserve the current setting.')
     parser.add_argument('--apply', action='store_true', help='Apply policy changes or run one due snapshot; otherwise check only')
     args = parser.parse_args()
     if os.geteuid() != 0 or not Path('/etc/almalinux-release').is_file() or 'release 9.' not in Path('/etc/almalinux-release').read_text():
@@ -181,13 +234,17 @@ def main():
         parser.error('configure requires --frequency and --hour')
     if args.action == 'status' and args.apply:
         parser.error('status is read-only')
+    if args.keep is not None and args.action != 'configure':
+        parser.error('--keep is only valid with configure')
     try:
         policy = MailBackupPolicy(Recovery())
         def execute():
             if args.action == 'status':
-                return policy.load()
+                return dict(policy.load(), retention_pending=present(policy.retention.path))
             if args.action == 'configure':
-                return policy.configure(args.mailbox, args.frequency, args.hour, args.weekday, args.monthday, args.paused, args.apply)
+                return policy.configure(args.mailbox, args.frequency, args.hour, args.weekday, args.monthday, args.paused, args.apply, keep=args.keep)
+            if args.action == 'retention-recover':
+                return policy.recover_retention(args.apply)
             if args.action == 'acknowledge':
                 return policy.acknowledge(args.mailbox, args.apply)
             if args.action == 'remove':
