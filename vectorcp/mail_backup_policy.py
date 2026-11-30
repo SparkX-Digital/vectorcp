@@ -1,6 +1,7 @@
-"""Root-only, opt-in UTC scheduling of verified local mail snapshots.
+"""Root-only, opt-in UTC scheduling of verified mail snapshots and copies.
 
-No application Engine, automatic recovery or offsite transport. Optional count
+No application Engine or automatic recovery. Optional encrypted SFTP copies
+require a pinned owner configuration and keep-all local storage. Local-only count
 retention reclaims only this policy's copies after a verified new snapshot. A
 durable attempt is consumed before mail is paused; interrupted work needs an
 explicit acknowledgement after the existing message-recovery procedure.
@@ -10,6 +11,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import sqlite3
 import time
@@ -19,11 +21,13 @@ from .core import Fault
 from .distribution import available
 from .mail_recovery import Recovery, present, regular, safe_directory
 from .mail_retention import MailRetention
+from .mail_offsite import MailOffsite, RECIPIENT, SHA
 from . import mail_profile as profile
 
 MAX_POLICIES = 8
 IDENTITY = ('mailbox_id', 'site_id', 'user_id', 'address')
 STATUSES = ('never', 'running', 'succeeded', 'failed', 'interrupted')
+OFFSITE_BINDING = ('destination', 'binding', 'recipient')
 
 
 class MailBackupPolicy:
@@ -38,7 +42,7 @@ class MailBackupPolicy:
             return {'version': 1, 'policies': []}
         with regular(self.path, private=True, maximum=65536) as (stream, _):
             value = json.load(stream)
-        if (not isinstance(value, dict) or value.get('version') != 1
+        if (not isinstance(value, dict) or type(value.get('version')) is not int or value['version'] not in (1, 2)
                 or not isinstance(value.get('policies'), list) or len(value['policies']) > MAX_POLICIES):
             raise Fault('The private mail backup policy file is invalid; it was preserved.')
         seen = set()
@@ -60,6 +64,8 @@ class MailBackupPolicy:
                         or any(c not in '0123456789abcdef' for c in row['last_snapshot'])))):
                 raise Fault('A mail backup policy is invalid; no attempt was started.')
             seen.add(row['address'])
+            if value['version'] == 1 and {'offsite', 'last_offsite_copy'} & set(row):
+                raise Fault('Encrypted mail policy metadata requires version 2; no attempt was started.')
             fields = {'policy_id', 'sequence', 'keep'}
             if fields & set(row) and (not fields <= set(row)
                     or not isinstance(row['policy_id'], str) or len(row['policy_id']) != 24
@@ -67,12 +73,27 @@ class MailBackupPolicy:
                     or type(row['sequence']) is not int or not 0 <= row['sequence'] <= 2**53
                     or type(row['keep']) is not int or not 0 <= row['keep'] <= 16):
                 raise Fault('The mail retention policy is invalid; no attempt was started.')
+            if 'offsite' in row:
+                copy = row['offsite']
+                if (not isinstance(copy, dict) or set(copy) != {'mode', *OFFSITE_BINDING}
+                        or copy['mode'] != 'required' or row.get('keep') != 0
+                        or not isinstance(copy['destination'], str)
+                        or not re.fullmatch(r'[a-z][a-z0-9_-]{2,30}', copy['destination'])
+                        or not isinstance(copy['binding'], str) or not SHA.fullmatch(copy['binding'])
+                        or not isinstance(copy['recipient'], str) or not RECIPIENT.fullmatch(copy['recipient'])):
+                    raise Fault('The required encrypted mail policy is invalid; keep-all storage and a pinned destination are required.')
+            if 'last_offsite_copy' in row and (not isinstance(row['last_offsite_copy'], str)
+                    or (row['last_offsite_copy'] and not re.fullmatch(r'[a-f0-9]{24}', row['last_offsite_copy']))):
+                raise Fault('The last encrypted mail receipt identifier is invalid; no attempt was started.')
         identities = [row['policy_id'] for row in value['policies'] if 'policy_id' in row]
         if len(identities) != len(set(identities)):
             raise Fault('Duplicate mail schedule identity; retention was refused.')
         return value
 
     def save(self, value):
+        # Older runtimes must refuse encrypted policies, rather than silently
+        # treating a required remote copy as a successful local-only attempt.
+        value['version'] = 2 if any({'offsite', 'last_offsite_copy'} & set(row) for row in value['policies']) else 1
         self.r.write(self.path, json.dumps(value, sort_keys=True) + '\n')
 
     def bound_mailbox(self, db, row):
@@ -91,13 +112,27 @@ class MailBackupPolicy:
         if 'policy_id' not in row:
             row.update(policy_id=secrets.token_hex(12), sequence=0, keep=0)
 
-    def configure(self, address, frequency, hour, weekday=0, monthday=1, paused=False, apply=False, now=None, keep=None):
+    def offsite_binding(self):
+        try:
+            config, _ = MailOffsite(self.r).config()
+        except (Fault, OSError, ValueError, TypeError, KeyError):
+            raise Fault('Required encrypted mail configuration or tools need owner review. No scheduled snapshot was started.') from None
+        return {key: config[key] for key in OFFSITE_BINDING}
+
+    def check_offsite(self, row):
+        if 'offsite' not in row:
+            return
+        if self.offsite_binding() != {key: row['offsite'][key] for key in OFFSITE_BINDING}:
+            raise Fault('The scheduled mail destination or encryption recipient changed. Review it and explicitly configure --offsite required again; no attempt was started.')
+
+    def configure(self, address, frequency, hour, weekday=0, monthday=1, paused=False, apply=False, now=None, keep=None, offsite=None):
         self.barrier()
         if (frequency not in ('daily', 'weekly', 'monthly')
                 or type(hour) is not int or not 0 <= hour <= 23
                 or type(weekday) is not int or not 0 <= weekday <= 6
                 or type(monthday) is not int or not 1 <= monthday <= 31 or type(paused) is not bool
-                or (keep is not None and (type(keep) is not int or not 0 <= keep <= 16))):
+                or (keep is not None and (type(keep) is not int or not 0 <= keep <= 16))
+                or offsite not in (None, 'off', 'required')):
             raise Fault('Choose a valid UTC frequency, hour, weekday and month day.')
         value = self.load()
         if any(row['last_status'] == 'running' for row in value['policies']):
@@ -118,6 +153,13 @@ class MailBackupPolicy:
         self.lineage(current)
         if keep is not None:
             current['keep'] = keep
+        if offsite == 'off':
+            current.pop('offsite', None)
+        if offsite == 'required' or 'offsite' in current:
+            if current['keep'] != 0:
+                raise Fault('Required encrypted copies need --keep 0. Local count retention is not supported in this mode; no policy was saved.')
+            if offsite == 'required':
+                current['offsite'] = dict(mode='required', **self.offsite_binding())
         current.update(frequency=frequency, hour=hour, weekday=weekday, monthday=monthday,
                        enabled=not paused, next_run=next_run(now, frequency, hour, weekday, monthday))
         if apply:
@@ -182,10 +224,13 @@ class MailBackupPolicy:
             # A busy host defers without consuming the due attempt. No Engine or
             # checkpoint is constructed by this read-only preflight.
             self.r.healthy(db)
+        self.check_offsite(row)  # Configuration drift defers before consuming the attempt or pausing mail.
         if not apply:
             with self.r.db() as db:
                 self.bound_mailbox(db, row)
-            return dict(self.r.backup(row['address']), next_run=row['next_run'])
+            return dict(self.r.backup(row['address']), next_run=row['next_run'],
+                        offsite=dict(row['offsite']) if 'offsite' in row else None,
+                        remote_availability_checked=False)
         self.lineage(row)
         if row['sequence'] >= 2**53:
             raise Fault('The schedule sequence limit was reached; retain its copies and create a new policy.')
@@ -200,11 +245,27 @@ class MailBackupPolicy:
             snapshot = self.r.read_snapshot(result['id'])
             self.r.identity(snapshot, row)
             row['last_snapshot'] = result['id']
+            if 'offsite' in row or 'last_offsite_copy' in row:
+                row['last_offsite_copy'] = ''
             self.save(value)  # Retention recovery must identify the verified survivor.
-            retention = self.retention.rotate(row, result['id'])
+            copy = None
+            if 'offsite' in row:
+                # The local snapshot and restarted services survive every transfer
+                # failure. send() repeats the binding check before any upload.
+                try:
+                    copy = MailOffsite(self.r).send(result['id'], apply=True, expected=row['offsite'])
+                except Fault:
+                    raise
+                except Exception:
+                    raise Fault('The encrypted mail copy failed. Inspect private configuration, capacity and retained copies; the local snapshot was preserved.') from None
+                row['last_offsite_copy'] = copy['copy']
+                retention = {'preserved': [], 'reclaimed': []}
+            else:
+                retention = self.retention.rotate(row, result['id'])
             row.update(last_status='succeeded', last_snapshot=result['id'], last_error='')
             self.save(value)
-            return {'result': 'Verified local mail snapshot saved.', 'policy': dict(row), 'snapshot': result, 'retention': retention}
+            return {'result': 'Verified local mail snapshot and encrypted copy saved.' if copy else 'Verified local mail snapshot saved.',
+                    'policy': dict(row), 'snapshot': result, 'retention': retention, 'offsite': copy}
         except Exception as error:
             # A killed process leaves "running". Known failures are recorded but
             # never clear the existing fail-closed mail checkpoint. A later tick
@@ -224,6 +285,7 @@ def main():
     parser.add_argument('--monthday', type=int, default=1)
     parser.add_argument('--paused', action='store_true')
     parser.add_argument('--keep', type=int, help='Opt-in schedule-owned snapshot count, 1–16; 0 keeps all. Omit to preserve the current setting.')
+    parser.add_argument('--offsite', choices=('off', 'required'), help='Pin owner-configured encrypted SFTP copies, requiring --keep 0; off disables future sends. Omit to preserve the setting.')
     parser.add_argument('--apply', action='store_true', help='Apply policy changes or run one due snapshot; otherwise check only')
     args = parser.parse_args()
     if os.geteuid() != 0 or not Path('/etc/almalinux-release').is_file() or 'release 9.' not in Path('/etc/almalinux-release').read_text():
@@ -236,13 +298,15 @@ def main():
         parser.error('status is read-only')
     if args.keep is not None and args.action != 'configure':
         parser.error('--keep is only valid with configure')
+    if args.offsite is not None and args.action != 'configure':
+        parser.error('--offsite is only valid with configure')
     try:
         policy = MailBackupPolicy(Recovery())
         def execute():
             if args.action == 'status':
                 return dict(policy.load(), retention_pending=present(policy.retention.path))
             if args.action == 'configure':
-                return policy.configure(args.mailbox, args.frequency, args.hour, args.weekday, args.monthday, args.paused, args.apply, keep=args.keep)
+                return policy.configure(args.mailbox, args.frequency, args.hour, args.weekday, args.monthday, args.paused, args.apply, keep=args.keep, offsite=args.offsite)
             if args.action == 'retention-recover':
                 return policy.recover_retention(args.apply)
             if args.action == 'acknowledge':
