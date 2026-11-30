@@ -194,6 +194,65 @@ class MailBackupPolicyTests(unittest.TestCase):
             self.configure('hello@bob.example.test')
         self.assertEqual(before, self.p.path.read_bytes())
 
+    def test_legacy_local_policy_never_requires_encryption_tools(self):
+        self.configure()
+        value = self.p.load()
+        for key in ('policy_id', 'sequence', 'keep'):
+            value['policies'][0].pop(key)
+        self.p.save(value); self.due()
+        with patch('vectorcp.mail_backup_policy.MailOffsite', side_effect=AssertionError('optional tools')):
+            self.assertTrue(self.p.run(now=self.now)['check_only'])
+            self.p.run(now=self.now, apply=True)
+            self.configure(paused=True)
+        self.assertEqual(self.p.load()['policies'][0]['last_status'], 'succeeded')
+        self.assertNotIn('offsite', self.p.load()['policies'][0])
+        self.assertEqual(self.p.load()['version'], 1)
+
+    def test_required_mode_needs_explicit_keep_all_and_preserves_pin_on_edits(self):
+        binding = dict(destination='archive', binding='a' * 64, recipient='age1' + 'q' * 58)
+        self.configure(keep=3); before = self.p.path.read_bytes()
+        with patch.object(self.p, 'offsite_binding', return_value=binding) as config:
+            with self.assertRaisesRegex(Fault, '--keep 0'):
+                self.configure(offsite='required')
+            self.assertEqual(before, self.p.path.read_bytes()); config.assert_not_called()
+            row = self.configure(offsite='required', keep=0)
+        self.assertEqual(row['offsite'], dict(mode='required', **binding))
+        self.assertEqual(self.p.load()['version'], 2)
+        with patch.object(self.p, 'offsite_binding', side_effect=AssertionError('rebind')):
+            self.assertEqual(self.configure(paused=True)['offsite'], row['offsite'])
+            before = self.p.path.read_bytes()
+            with self.assertRaises(Fault): self.configure(keep=1)
+            self.assertEqual(before, self.p.path.read_bytes())
+            self.assertNotIn('offsite', self.configure(offsite='off', keep=2))
+
+    def test_malformed_encrypted_policy_cannot_consume_attempt_or_enable_retention(self):
+        binding = dict(destination='archive', binding='a' * 64, recipient='age1' + 'q' * 58)
+        with patch.object(self.p, 'offsite_binding', return_value=binding):
+            self.configure(offsite='required')
+        self.due(); original = self.p.path.read_bytes()
+        changes = [lambda r: r.update(keep=1), lambda r: r.update(offsite=None),
+                   lambda r: r['offsite'].update(mode='optional'),
+                   lambda r: r['offsite'].pop('binding'),
+                   lambda r: r['offsite'].update(binding='invalid'),
+                   lambda r: r['offsite'].update(recipient='invalid'),
+                   lambda r: r['offsite'].update(destination='../path'),
+                   lambda r: r['offsite'].update(identity='/private-key'),
+                   lambda r: r.update(last_offsite_copy='../path')]
+        for change in changes:
+            data = json.loads(original); change(data['policies'][0]); self.p.save(data)
+            before = self.p.path.read_bytes()
+            with self.subTest(change=change), self.assertRaises(Fault): self.p.run(apply=True, now=self.now)
+            self.assertEqual(before, self.p.path.read_bytes())
+        self.assertFalse(self.r.root.exists())
+
+    def test_encrypted_metadata_with_legacy_version_is_refused_read_only(self):
+        binding = dict(destination='archive', binding='a' * 64, recipient='age1' + 'q' * 58)
+        with patch.object(self.p, 'offsite_binding', return_value=binding): self.configure(offsite='required')
+        value = self.p.load(); value['version'] = 1
+        self.p.path.write_text(json.dumps(value)); before = self.p.path.read_bytes()
+        with self.assertRaisesRegex(Fault, 'version 2'): self.p.run(now=self.now, apply=True)
+        self.assertEqual(before, self.p.path.read_bytes()); self.assertFalse(self.r.root.exists())
+
 
 if __name__ == '__main__':
     unittest.main()
