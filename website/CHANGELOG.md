@@ -2,6 +2,9 @@
 
 ## Unpublished 0.4.9 candidate — 1 December 2026
 
+- Prepare the database structure guide and correct the roadmap release reference.
+  Keep real MariaDB acceptance visibly pending and browser administration partial.
+
 - Add candidate guidance for the read-only owner schedule monitor and its
   privacy, timer, receipt and recovery limits.
 - Prepare candidate documentation for required scheduled encrypted mail copies.
