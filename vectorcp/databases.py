@@ -13,13 +13,14 @@ import time
 
 from .core import Fault, integer, text
 
-READ_ONLY = {'databases.inspect', 'databases.browse', 'databases.users'}
+READ_ONLY = {'databases.inspect', 'databases.browse', 'databases.structure', 'databases.users'}
 OPERATIONS = READ_ONLY | {'databases.users.create', 'databases.users.grants',
                          'databases.users.rotate', 'databases.users.delete',
                          'databases.export', 'databases.import'}
 PRIVILEGES = ('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'ALTER', 'INDEX',
               'DROP', 'CREATE VIEW', 'SHOW VIEW', 'TRIGGER')
 SQL_LIMIT = 1024 * 1024
+STRUCTURE_LIMITS = {'columns': 200, 'index_parts': 256, 'foreign_key_parts': 128, 'field_characters': 512}
 
 
 def migrate(db):
@@ -126,11 +127,57 @@ class Databases:
                 with contextlib.suppress(Fault):
                     self.e.hosting.sql(slot, 'KILL CONNECTION %d;' % int(line))
 
+    def structure(self, slot, credentials, table):
+        """Inspect only this allocation's metadata as its application user.
+
+        Independent bounded reads are not an atomic schema snapshot. Do not use
+        SHOW CREATE or return view bodies, triggers, comments or global metadata.
+        Refuse oversized sets rather than displaying incomplete composite keys.
+        """
+        name = credentials['name']
+        scope = 'TABLE_SCHEMA=%s AND TABLE_NAME=%s' % (literal(name), literal(table))
+        found = self.rows(slot, credentials,
+                          "SELECT JSON_OBJECT('kind',TABLE_TYPE,'engine',ENGINE,'collation',TABLE_COLLATION) FROM information_schema.TABLES WHERE %s LIMIT 1;" % scope)
+        if not found:
+            raise Fault('Table not found.', 404)
+        columns = self.rows(slot, credentials,
+                            "SELECT JSON_OBJECT('name',COLUMN_NAME,'position',ORDINAL_POSITION,'type',LEFT(COLUMN_TYPE,512),'type_truncated',CHAR_LENGTH(COLUMN_TYPE)>512,'nullable',IS_NULLABLE='YES','default',LEFT(COLUMN_DEFAULT,512),'default_truncated',COALESCE(CHAR_LENGTH(COLUMN_DEFAULT)>512,0),'extra',EXTRA,'collation',COLLATION_NAME) FROM information_schema.COLUMNS WHERE %s ORDER BY ORDINAL_POSITION LIMIT 201;" % scope)
+        if not columns:
+            raise Fault('The table structure changed or is unavailable. Refresh and try again.', 409)
+        if len(columns) > STRUCTURE_LIMITS['columns']:
+            raise Fault('Structure view supports up to 200 columns. Use a SQL export for this table.', 409)
+        indexes = self.rows(slot, credentials,
+                            "SELECT JSON_OBJECT('name',INDEX_NAME,'position',SEQ_IN_INDEX,'column',COLUMN_NAME,'unique',NON_UNIQUE=0,'method',INDEX_TYPE,'prefix',SUB_PART,'order',COLLATION) FROM information_schema.STATISTICS WHERE %s ORDER BY INDEX_NAME,SEQ_IN_INDEX LIMIT 257;" % scope)
+        if len(indexes) > STRUCTURE_LIMITS['index_parts']:
+            raise Fault('Structure view supports up to 256 index parts. Use a SQL export for this table.', 409)
+        # Even if a manually altered database has a cross-schema reference, do
+        # not reveal another schema's table/column names through this endpoint.
+        foreign_keys = self.rows(slot, credentials,
+            "SELECT JSON_OBJECT('name',k.CONSTRAINT_NAME,'position',k.ORDINAL_POSITION,'column',k.COLUMN_NAME,'table',k.REFERENCED_TABLE_NAME,'referenced_column',k.REFERENCED_COLUMN_NAME,'update',r.UPDATE_RULE,'delete',r.DELETE_RULE) FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME AND r.TABLE_NAME=k.TABLE_NAME WHERE k.TABLE_SCHEMA=%s AND k.TABLE_NAME=%s AND k.CONSTRAINT_SCHEMA=%s AND k.REFERENCED_TABLE_SCHEMA=%s AND r.UNIQUE_CONSTRAINT_SCHEMA=%s ORDER BY k.CONSTRAINT_NAME,k.ORDINAL_POSITION LIMIT 129;" % (literal(name), literal(table), literal(name), literal(name), literal(name)))
+        if len(foreign_keys) > STRUCTURE_LIMITS['foreign_key_parts']:
+            raise Fault('Structure view supports up to 128 foreign-key parts. Use a SQL export for this table.', 409)
+        return {'name': name, 'table': table, 'kind': found[0]['kind'],
+                'engine': found[0]['engine'], 'collation': found[0]['collation'],
+                'columns': columns, 'indexes': indexes, 'foreign_keys': foreign_keys,
+                'limits': dict(STRUCTURE_LIMITS), 'read_only': True}
+
     def dispatch(self, db, actor, method, data):
         site, owner, slot = self.allocation(db, actor, data)
+        if method == 'databases.structure':
+            if set(data) - {'site_id', 'table'}:
+                raise Fault('Structure view accepts only a website and table name.')
+            table = data.get('table')
+            if not isinstance(table, str) or not 1 <= len(table) <= 64 or '\0' in table:
+                raise Fault('Choose a valid table name up to 64 characters.')
+            try:
+                table.encode('utf-8')
+            except UnicodeEncodeError:
+                raise Fault('Choose a valid UTF-8 table name.')
         self.e.hosting.start_db(slot)
         name = site['database_name']
         credentials = self.primary(site, slot)
+        if method == 'databases.structure':
+            return self.structure(slot, credentials, table)
         if method == 'databases.inspect':
             tables = self.rows(slot, credentials, "SELECT JSON_OBJECT('name',TABLE_NAME,'kind',TABLE_TYPE,'rows',TABLE_ROWS,'bytes',COALESCE(DATA_LENGTH,0)+COALESCE(INDEX_LENGTH,0),'engine',ENGINE) FROM information_schema.TABLES WHERE TABLE_SCHEMA=%s ORDER BY TABLE_NAME LIMIT 201;" % literal(name))
             total = self.rows(slot, credentials, "SELECT JSON_OBJECT('bytes',COALESCE(SUM(DATA_LENGTH+INDEX_LENGTH),0),'tables',COUNT(*)) FROM information_schema.TABLES WHERE TABLE_SCHEMA=%s;" % literal(name))[0]
