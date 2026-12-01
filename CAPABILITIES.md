@@ -40,7 +40,7 @@ mailboxes with opt-in lineage-scoped count retention. Broader account/component
 schedules and independent offsite recovery remain open. Root-only manual
 [encrypted SFTP copies](MAIL_OFFSITE.md) verify existing snapshots and private receipts.
 The 0.4.9 candidate adds opt-in required scheduled copies with keep-all local
-storage; native hardened-service acceptance is pending. Catalog counts stay unchanged.
+storage and a read-only owner status view; native hardened-service acceptance is pending. Catalog counts stay unchanged.
 Loopback native acceptance does not establish Internet delivery.
 
 Stable IDs identify work items and acceptance evidence. A row is a user workflow,

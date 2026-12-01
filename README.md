@@ -34,7 +34,8 @@ recovery, receive-only aliases and root-only local message snapshots with additi
 recovery. Owner-only [UTC mail schedules](MAIL_BACKUPS.md) use the same snapshots, with opt-in count retention after verified replacement.
 Owner-only [encrypted SFTP mail copies](MAIL_OFFSITE.md) verify existing snapshots through private receipts.
 The 0.4.9 candidate adds required encrypted copies to owner schedules with keep-all
-local storage; native service acceptance is pending. Webmail, filtering, signing
+local storage and a read-only owner schedule monitor in the email workspace;
+native service acceptance is pending. Webmail, filtering, signing
 and Internet delivery acceptance remain open. Application upgrades do not install or activate mail.
 
 ## Project

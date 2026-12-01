@@ -1,4 +1,4 @@
-# Draft candidate 0.4.9 — 30 November 2026
+# Draft candidate 0.4.9 — 1 December 2026
 
 The catalog remains **253 workflows: 53 Available, 32 Partial and 168 Planned**.
 Required encrypted copies for selected owner mail schedules are implemented in
@@ -6,14 +6,24 @@ this candidate with keep-all local storage. **Native hardened-service/SFTP
 acceptance remains pending.** This candidate is not merged, deployed or published
 as a website download. Existing evidence below belongs to its immutable version.
 
-- **296 local Python unit/HTTP checks pass**, including **25 focused mail policy/
-  scheduled-copy checks**. The nine scheduled-copy cases use actual age tools;
-  their transport is a private filesystem stand-in, not real SFTP.
-- **10 JavaScript batch checks** and syntax checks pass. The candidate website
+- **304 local Python unit/HTTP checks pass**, including seven owner-monitor
+  privacy/authorization cases and its HTTP boundary. The existing 25 policy/
+  scheduled-copy checks remain covered. Nine scheduled-copy cases use actual age
+  tools with a private filesystem transport stand-in, not real SFTP.
+- **17 JavaScript checks** and syntax checks pass, including owner-only loading,
+  status failure isolation, session expiry, escaped values and honest receipt/
+  interrupted-attempt wording. The candidate website
   builds 41 pages with 26 searchable guides; link, preserved-download checksum
   and candidate-claim checks pass.
 - No native result is claimed for 0.4.9. The pending Linux extension is prepared
   source only; prior native results below apply to their own dated snapshots.
+
+The local synthetic browser fixture verifies refreshed results, a missing status
+panel after unsafe private metadata, preserved mailbox controls and hidden owner
+records for a customer. Phone (390 px), tablet (768 px) and desktop (1280 px) views
+have no horizontal page overflow; the backup table scrolls inside its labelled,
+keyboard-accessible region. These are local development views, not a live VPS or
+native service acceptance result.
 
 The focused checks cover actual age encryption with a private filesystem SFTP
 stand-in, receipt-gated success, configuration drift before and after snapshot,
@@ -26,7 +36,8 @@ Prepared native gate: run `tests/acceptance_mail_offsite_linux.py --apply --sche
 only on the marked loopback disposable guest, after installing this candidate's
 matching source/templates. It extends the native manual-copy fixture with the
 actual hardened scheduling service and real age/SFTP, pinned-host-key failure,
-configuration drift and explicit acknowledgement after injected process loss.
+configuration drift, the allowlisted owner monitor, and explicit acknowledgement
+after injected process loss.
 The loopback SFTP target still shares the guest; it does not establish independent
 offsite storage, Internet mail delivery or clean-host recovery. No result from
 this prepared fixture is claimed yet. Upgrades activate no mail, timer, storage,

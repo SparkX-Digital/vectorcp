@@ -84,6 +84,35 @@ optional. Installing these files does not activate mail, alter external routing,
 change DNS or open any port. Use the service only on a supported canonical
 installation; do not apply a fresh installer to an occupied hosting server.
 
+## Owner status in the panel (draft candidate)
+
+The 0.4.9 candidate adds a **Mail backup schedules** section to the server owner's
+**Email accounts** workspace. It displays current schedule settings, UTC next/last
+attempt times, due/paused state, the last saved result, snapshot ID and whether the
+last attempt recorded an encrypted-copy receipt. **Refresh status** reads the
+latest metadata. Customers and resellers do not see or access these records.
+
+This is a read-only monitor. Configuration, execution and acknowledgement still
+use the root commands in this guide. Enabled metadata does not prove that the
+system timer is active. A receipt record does not check the remote file, recovery
+key, current destination availability or local snapshot content. Results describe
+the last recorded attempt; protection settings describe the current policy.
+A `running` record can mean active work or an interrupted process. Inspect the
+service journal, checkpoints and retained copies before acknowledging it.
+
+If private backup metadata is unreadable or unsafe, only the backup section
+shows unavailable; mailbox controls remain available subject to their normal
+permissions and mail-service health. Private errors and destination/key details
+never appear in the response. A pending retention checkpoint is shown as needing
+owner review without reading or clearing its contents.
+
+The authenticated `mail.backups.status` endpoint takes no input and returns an
+explicit subset of at most eight saved policies. It does not construct a new
+application Engine or Recovery instance, need an installed native-mail UID or
+invoke tools/services. Normal authenticated session activity can still be
+updated. A status read does not activate mail, run a backup, change a policy,
+contact a destination or replay recovery. Native acceptance remains pending.
+
 ## Status and interrupted attempts
 
 ```sh
@@ -279,7 +308,11 @@ both the mailbox and its local snapshots.
 
 ## Verification
 
-The 0.4.9 candidate adds `tests/test_mail_scheduled_offsite.py`: actual age with a
+The 0.4.9 candidate adds seven `tests/test_mail_backup_status.py` checks plus an
+HTTP boundary case for owner privacy, strict public fields, read-only operation,
+unsafe metadata, pending recovery and legacy policy defaults. Seven JavaScript
+monitor checks cover request scoping, failures, session expiry, escaping and
+status wording. `tests/test_mail_scheduled_offsite.py`: actual age with a
 private filesystem transport stand-in covers read-only checks, pinned binding
 drift, receipt-gated success, transfer/verification/capacity failures, interrupted
 receipt publication and preserve-only pause/opt-out/removal. Policy checks also

@@ -10,10 +10,17 @@ checksums, versioning and publication rules.
 Future changes will be recorded here after implementation and verification.
 Planned capabilities remain in the roadmap.
 
-## 0.4.9 — 30 November 2026 · Draft development candidate
+## 0.4.9 — 1 December 2026 · Draft development candidate
 
 ### Added
 
+- Read-only owner view of mail backup schedules in the email workspace: UTC due
+  times, paused schedules, last results, snapshot IDs and recorded encrypted-copy
+  receipts. Failed status reads leave mailbox controls available; customer and
+  reseller sessions cannot access the private schedule monitor.
+- Authenticated owner-only status endpoint with an explicit metadata allowlist.
+  It exposes no private errors, encryption settings or paths, reads no message
+  files and does not run, configure, recover or replay backups.
 - Opt-in required encrypted copies for root-only mail schedules. Each attempt
   keeps its new verified local snapshot and succeeds only after a verified private
   SFTP receipt. Destination/recipient pins are checked before maintenance and send.
