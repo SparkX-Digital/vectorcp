@@ -14,6 +14,10 @@ Planned capabilities remain in the roadmap.
 
 ### Added
 
+- Read-only table structure dialog for scoped MariaDB administration: column
+  metadata, ordered index parts and same-database foreign-key relationships.
+  Bounded results, explicit field truncation and late-response guards preserve
+  usable displays without exposing an arbitrary SQL endpoint.
 - Read-only owner view of mail backup schedules in the email workspace: UTC due
   times, paused schedules, last results, snapshot IDs and recorded encrypted-copy
   receipts. Failed status reads leave mailbox controls available; customer and
@@ -37,6 +41,9 @@ Planned capabilities remain in the roadmap.
 - **Draft only: native hardened-service acceptance is pending.** This candidate
   is not merged, published as a website download or deployed. Local checks use real age
   with a private filesystem SFTP stand-in; they do not prove native networking.
+- Real MariaDB acceptance of the new structure reader is also pending. A marked
+  disposable-guest fixture is prepared for defaults, composite keys and views;
+  it has not been executed for this candidate.
 - Required copies keep all local snapshots and receipts within the existing
   capacity limits. Remote-aware retention, alerts, customer scheduling and
   clean-host/cross-server reconstruction remain open. No upgrade activates a

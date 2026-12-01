@@ -1,16 +1,19 @@
 # Draft candidate 0.4.9 — 1 December 2026
 
 The catalog remains **253 workflows: 53 Available, 32 Partial and 168 Planned**.
-Required encrypted copies for selected owner mail schedules are implemented in
-this candidate with keep-all local storage. **Native hardened-service/SFTP
+Required encrypted copies for selected owner mail schedules and a read-only
+database structure view are implemented in this candidate. **Native MariaDB
+structure and hardened-service/SFTP
 acceptance remains pending.** This candidate is not merged, deployed or published
 as a website download. Existing evidence below belongs to its immutable version.
 
-- **304 local Python unit/HTTP checks pass**, including seven owner-monitor
+- **315 local Python unit/HTTP checks pass**, including ten new database structure
+  boundary/hierarchy cases, its HTTP boundary, seven owner-monitor
   privacy/authorization cases and its HTTP boundary. The existing 25 policy/
   scheduled-copy checks remain covered. Nine scheduled-copy cases use actual age
   tools with a private filesystem transport stand-in, not real SFTP.
-- **17 JavaScript checks** and syntax checks pass, including owner-only loading,
+- **23 JavaScript checks** and syntax checks pass, including six structure
+  escaping/default/empty-state/dialog-lifecycle cases, owner-only loading,
   status failure isolation, session expiry, escaped values and honest receipt/
   interrupted-attempt wording. The candidate website
   builds 41 pages with 26 searchable guides; link, preserved-download checksum
@@ -24,6 +27,15 @@ records for a customer. Phone (390 px), tablet (768 px) and desktop (1280 px) vi
 have no horizontal page overflow; the backup table scrolls inside its labelled,
 keyboard-accessible region. These are local development views, not a live VPS or
 native service acceptance result.
+
+The local synthetic database browser checks a customer opening its own structure,
+read failures replacing results and a dismissed slow read staying closed. At
+390/768/1280 CSS pixels, the page and dialog have no horizontal overflow; narrow
+tables scroll in labelled keyboard-accessible regions. The structure queries
+have not yet run against real MariaDB for this candidate. The prepared new group
+in `tests/acceptance_data_linux.py --allow-disposable-host` covers native defaults,
+composite index/FK parts, views and unchanged existing records. Run it only on
+the marked isolated guest; these prepared assertions are not acceptance evidence.
 
 The focused checks cover actual age encryption with a private filesystem SFTP
 stand-in, receipt-gated success, configuration drift before and after snapshot,

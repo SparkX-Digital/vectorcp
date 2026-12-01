@@ -18,7 +18,9 @@ security and file workflows are not part of the immutable 0.4.2 download; see
 
 Unreleased database and recovery workflows are described in
 [DATABASE_ADMIN.md](DATABASE_ADMIN.md) and [BACKUP_SCHEDULING.md](BACKUP_SCHEDULING.md).
-SQL import/export is bounded; the browser is read-only. SFTP is the only remote
+SQL import/export is bounded; the browser is read-only. A table structure reader
+(columns, index parts and same-database relationships) is a 0.4.9 draft candidate
+awaiting real MariaDB acceptance; VCP-0805 remains Partial. SFTP is the only remote
 transport implemented. Daily, weekly and monthly retention are implemented; configurable staging remains pending.
 
 The optional Unreleased public authoritative profile and its limits are described

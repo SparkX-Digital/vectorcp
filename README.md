@@ -151,6 +151,8 @@ verified SFTP copies are described in [BACKUP_SCHEDULING.md](BACKUP_SCHEDULING.m
 interrupted-change/service repair.
 [DATABASE_ADMIN.md](DATABASE_ADMIN.md) covers scoped users, table browsing and SQL
 import/export. Keep an independent recovery copy.
+The 0.4.9 candidate adds a read-only table structure view; real MariaDB acceptance
+remains pending, alongside the mail scheduling gate. It is not a deployed release.
 
 ## Installation
 
