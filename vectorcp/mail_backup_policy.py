@@ -96,6 +96,24 @@ class MailBackupPolicy:
         value['version'] = 2 if any({'offsite', 'last_offsite_copy'} & set(row) for row in value['policies']) else 1
         self.r.write(self.path, json.dumps(value, sort_keys=True) + '\n')
 
+    def public_status(self):
+        """Owner monitor: bounded metadata only, independent of mail/tool setup.
+
+        The agent must authorize the owner before calling this. A state-only
+        reader is enough; constructing Recovery would require an installed UID.
+        Only allowlisted metadata is returned. Credential/configuration files
+        and message files are not read.
+        """
+        fields = ('address', 'enabled', 'frequency', 'hour', 'weekday', 'monthday',
+                  'next_run', 'last_started', 'last_status', 'last_snapshot')
+        rows = []
+        for row in self.load()['policies']:
+            rows.append(dict({key: row[key] for key in fields}, keep=row.get('keep', 0),
+                             encrypted_copy_required='offsite' in row,
+                             receipt_recorded=bool(row.get('last_offsite_copy'))))
+        return {'policies': rows, 'observed_at': int(time.time()), 'read_only': True,
+                'policy_limit': MAX_POLICIES, 'retention_pending': present(self.retention.path)}
+
     def bound_mailbox(self, db, row):
         box = self.r.mailbox(db, row['address'])
         self.r.identity(row, box)
