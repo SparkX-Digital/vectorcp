@@ -80,6 +80,16 @@ class HttpBoundaryTests(unittest.TestCase):
         self.assertEqual(self.request('POST', '/api', {'method': 'mail.list', 'data': {}})[0], 401)
         self.assertEqual(self.request('POST', '/api', {'method': 'mail.domain', 'data': {}}, {'Cookie': cookie, 'X-CSRF-Token': 'forged'})[0], 403)
 
+    def test_owner_backup_monitor_is_authenticated_read_only_and_accepts_no_actions(self):
+        cookie, _, _ = self.login()
+        payload={'method':'mail.backups.status','data':{}}
+        status,headers,body=self.request('POST','/api',payload,{'Cookie':cookie})
+        self.assertEqual(status,200);self.assertTrue(json.loads(body)['read_only'])
+        self.assertEqual(headers['Cache-Control'],'no-store')
+        self.assertEqual(self.request('POST','/api',payload)[0],401)
+        self.assertEqual(self.request('POST','/api',payload,{'Cookie':cookie,'Origin':'https://unrelated.example'})[0],403)
+        self.assertEqual(self.request('POST','/api',dict(payload,data={'apply':True}),{'Cookie':cookie})[0],400)
+
     def test_dns_edits_and_new_operations_use_the_authenticated_http_boundary(self):
         cookie,csrf,_=self.login()
         headers={'Cookie':cookie,'X-CSRF-Token':csrf}

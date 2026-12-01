@@ -136,7 +136,7 @@ def main():
 
         if args.scheduled:
             from acceptance_mail_scheduled_offsite_linux import verify_schedules
-            verify_schedules(r, o, address, d, destinations, evidence, passed)
+            verify_schedules(r, o, address, d, destinations, evidence, passed, session)
 
         # Maximum-size transport fixture, never written into a live Maildir.
         large_id = secrets.token_hex(12); large = r.root / large_id

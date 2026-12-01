@@ -11,11 +11,12 @@ import subprocess
 import time
 from unittest.mock import patch
 
+from vectorcp.agent import rpc
 from vectorcp.mail_backup_policy import MailBackupPolicy
 from vectorcp.mail_offsite import MailOffsite
 
 
-def verify_schedules(r, offsite, address, destination, destinations, evidence, passed):
+def verify_schedules(r, offsite, address, destination, destinations, evidence, passed, session):
     state = r.state
     assert state == Path('/var/lib/vectorcp') and (state / 'acceptance-context.json').is_file()
     policy = MailBackupPolicy(r)
@@ -51,7 +52,11 @@ def verify_schedules(r, offsite, address, destination, destinations, evidence, p
     def start(success=True):
         result = subprocess.run(['systemctl', 'start', service], capture_output=True, text=True, timeout=1220)
         assert (result.returncode == 0) == success, result.stderr[-1000:]
+    def monitor():
+        return rpc('/run/vectorcp/agent.sock', {'method': 'mail.backups.status', 'data': {},
+                   'token': session['token'], 'csrf': session['csrf']})
     try:
+        assert monitor()['read_only'] and policy.load() == before
         original_pids = pids(); database = (state / 'control.sqlite3').read_bytes()
         assert configure('--keep', '0', '--offsite', 'required', apply=False)['check_only']
         assert policy.load() == before and pids() == original_pids
@@ -77,6 +82,11 @@ def verify_schedules(r, offsite, address, destination, destinations, evidence, p
         assert all(snapshots()[key] == value for key, value in old.items())
         assert all(int(v) > 0 for v in pids().values())
         assert (state / 'control.sqlite3').read_bytes() == database
+        status = monitor()
+        shown = next(v for v in status['policies'] if v['address'] == address)
+        assert shown['encrypted_copy_required'] and shown['receipt_recorded']
+        assert shown['last_snapshot'] == row()['last_snapshot']
+        assert not {'offsite', 'last_error', 'last_offsite_copy', 'mailbox_id', 'policy_id'} & set(shown)
         passed('actual hardened scheduling service creates a snapshot and verified age/SFTP receipt while retaining previous copies and leaving native services healthy')
 
         wrong = evidence / 'scheduled-wrong-known-hosts'; wrong.write_text(''); wrong.chmod(0o600)
