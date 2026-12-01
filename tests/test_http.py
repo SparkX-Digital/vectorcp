@@ -129,6 +129,21 @@ class HttpBoundaryTests(unittest.TestCase):
             status,_,_=self.request('POST','/api',{'method':method,'data':{'site_id':sid}},{'Cookie':cookie})
             self.assertEqual(status,403)
 
+    def test_database_structure_uses_authenticated_no_store_read_only_http(self):
+        from test_database_structure import metadata
+        cookie, _, _ = self.login()
+        payload = {'method': 'databases.structure', 'data': {'site_id': 99, 'table': 'records'}}
+        creds = {'name': 'site_99', 'username': 'site_99', 'password': secrets.token_urlsafe(32)}
+        with patch.object(self.engine.databases, 'allocation', return_value=({'database_name': 'site_99'}, {}, '01')), patch.object(self.engine.hosting, 'start_db'), patch.object(self.engine.databases, 'primary', return_value=creds), patch.object(self.engine.databases, 'rows', side_effect=metadata):
+            status, headers, body = self.request('POST', '/api', payload, {'Cookie': cookie})
+            self.assertEqual(status, 200); self.assertTrue(json.loads(body)['read_only'])
+            self.assertEqual(headers['Cache-Control'], 'no-store')
+            self.assertNotIn(creds['password'].encode(), body)
+            self.assertEqual(self.request('POST', '/api', payload)[0], 401)
+            self.assertEqual(self.request('POST', '/api', payload, {'Cookie': cookie, 'Origin': 'https://unrelated.example'})[0], 403)
+            bad = dict(payload, data=dict(payload['data'], sql='DROP TABLE records'))
+            self.assertEqual(self.request('POST', '/api', bad, {'Cookie': cookie})[0], 400)
+
     def test_routing_http_contract_persists_preferences_and_requires_csrf(self):
         cookie,csrf,_=self.login()
         headers={'Cookie':cookie,'X-CSRF-Token':csrf}
