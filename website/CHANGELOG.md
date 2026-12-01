@@ -1,7 +1,9 @@
 # Website maintenance history
 
-## Unpublished 0.4.9 candidate — 30 November 2026
+## Unpublished 0.4.9 candidate — 1 December 2026
 
+- Add candidate guidance for the read-only owner schedule monitor and its
+  privacy, timer, receipt and recovery limits.
 - Prepare candidate documentation for required scheduled encrypted mail copies.
   Keep native acceptance pending and preserve the previous immutable 0.4.8 ZIP.
 - Label candidate builds explicitly instead of inheriting merged-source native
