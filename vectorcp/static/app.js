@@ -218,7 +218,11 @@ async function loadPage(page=state.page){
     Object.assign(state,{page,overview:o,sites:sites.sites,events:events.events,accounts:accounts.accounts,plans:plans.plans,pool:plans.pool,jobs:jobs.jobs,dns,siteId});
     state.accountTotal=accounts.total;
     if(page==='transfers'){if(!manages)throw new Error('Account transfers require an owner or authorized reseller.');state.accountTransfers=(await api('transfers.list')).transfers;}
-    if(page==='mail')state.mail=await api('mail.list');
+    if(page==='mail'){
+      const mailWorkspace=await loadMailWorkspace(o.user.role==='admin',api);
+      if(request!==pageRequest)return;
+      Object.assign(state,mailWorkspace);
+    }
     if(page==='security'){state.security=await api('security.status');const [profile,sessions]=forced?[null,{sessions:[]}]:await Promise.all([api('profile.get'),api('security.sessions')]);state.profile=profile;state.sessions=sessions.sessions;}
     if(request!==pageRequest)return;
     if(backups){const [policies,destinations,remote]=await Promise.all([api('backups.schedules'),api('backups.destinations'),api('backups.offsite.list',{offset:state.offsiteOffset||0})]);if(request!==pageRequest)return;Object.assign(state,{backups:backups.backups,schedules:policies.schedules,destinations:destinations.destinations,offsiteCopies:remote.copies,offsiteMore:remote.more});}

@@ -191,6 +191,9 @@ tr:last-child td { border-bottom:0; }
 .callout strong { display:block; font-size:15px; margin-bottom:4px; }
 .callout p { margin:8px 0 0; }
 .note-line { font-size:12px; color:var(--muted); line-height:1.7; margin:16px 0; }
+.table-wrap .mail-backup-table { min-width:960px; }
+.mail-backup-table th:first-child { min-width:240px; }
+.mail-backup-table th:last-child { min-width:220px; }
 .panel > .note-line { margin:16px; }
 .badge-counter { font-size:12px; background:#eef2ef; padding:3px 8px; border-radius:4px; color:#516658; }
 /* Fields and dialogs use a single size scale, including long validation messages. */
