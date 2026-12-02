@@ -1,5 +1,5 @@
 [Unit]
-Description=VectorCP scheduled local mail snapshot
+Description=VectorCP scheduled mail snapshot and optional encrypted copy
 After=local-fs.target
 ConditionPathExists=/var/lib/vectorcp/mail-backup-policies.json
 
@@ -8,7 +8,7 @@ Type=oneshot
 User=root
 WorkingDirectory=/opt/vectorcp
 ExecStart=/usr/bin/python3 -m vectorcp.mail_backup_policy run --apply
-TimeoutStartSec=300
+TimeoutStartSec=1200
 UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true

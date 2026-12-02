@@ -20,8 +20,8 @@ from .distribution import available, manages, scope
 
 OPERATIONS = {'mail.list', 'mail.domain', 'mail.create', 'mail.password',
               'mail.quota', 'mail.active', 'mail.recover', 'mail.alias-create',
-              'mail.alias-active'}
-READ_ONLY = {'mail.list'}
+              'mail.alias-active', 'mail.backups.status'}
+READ_ONLY = {'mail.list', 'mail.backups.status'}
 LOCAL = re.compile(r'[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?\Z')
 
 
@@ -259,6 +259,18 @@ class Mail:
             raise Fault('The customer or server mail storage reservation would be exceeded.', 409)
 
     def dispatch(self, db, actor, method, data):
+        if method == 'mail.backups.status':
+            if actor['role'] != 'admin':
+                raise Fault('Only the server owner can inspect mail backup schedules.', 403)
+            if data:
+                raise Fault('Mail backup status accepts no input.')
+            from types import SimpleNamespace
+            from .mail_backup_policy import MailBackupPolicy
+            try:
+                return MailBackupPolicy(SimpleNamespace(state=self.e.state)).public_status()
+            except (Fault, OSError, ValueError, TypeError, KeyError):
+                # Private parser/file errors can include paths or arbitrary text.
+                raise Fault('Mail backup status is unavailable. Inspect the private schedule metadata as the server owner.', 503) from None
         p = self.profile
         if method == 'mail.list':
             health = self.health(db) if p else {'services': {}, 'recovery_required': False}

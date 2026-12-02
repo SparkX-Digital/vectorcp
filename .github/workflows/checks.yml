@@ -40,7 +40,7 @@ jobs:
           node --check vectorcp/static/dns-tools.js
           node --check vectorcp/static/account-transfers.js
           node --check vectorcp/static/mail-tools.js
-          node --test tests/test_site_batch.js
+          node --test tests/test_*.js
           bash -n deploy/install.sh
           bash -n deploy/hosting-install.sh
           bash -n deploy/dns-install.sh

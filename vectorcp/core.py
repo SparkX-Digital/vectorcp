@@ -323,7 +323,7 @@ class Engine:
         from .transfers import OPERATIONS as transfer_operations, READ_ONLY as transfer_reads
         from .mail import OPERATIONS as mail_operations, READ_ONLY as mail_reads
         allowed = {"overview", "accounts.list", "accounts.create", "accounts.active", "sites.list", "sites.create", "sites.active",
-                   "files.list", "files.read", "files.write", "files.mkdir", "backups.list", "backups.create", "backups.download", "audit", "logout", "hosting.enable", "hosting.php", "hosting.wordpress", "hosting.tls", "databases.create", "databases.list", "databases.credentials", "jobs.list", "backups.full", "backups.restore", "backups.delete", "backups.describe", "backups.chunk", "plans.list", "plans.create", "plans.active", "plans.assign", "dns.list", "dns.create", "dns.save", "dns.delete", "dns.export", "dns.verify"}
+                   "files.list", "files.read", "files.write", "files.mkdir", "backups.list", "backups.create", "backups.download", "audit", "logout", "hosting.enable", "hosting.php", "hosting.wordpress", "hosting.tls", "databases.create", "databases.list", "databases.credentials", "jobs.list", "backups.full", "backups.restore", "backups.verify", "backups.delete", "backups.describe", "backups.chunk", "plans.list", "plans.create", "plans.active", "plans.assign", "dns.list", "dns.create", "dns.save", "dns.delete", "dns.export", "dns.verify"}
         allowed |= file_operations | security_operations | routing_operations | {'accounts.inspect', 'accounts.update', 'accounts.bulk'}
         allowed |= database_operations | policy_operations
         allowed |= offsite_operations
@@ -376,7 +376,7 @@ class Engine:
                 clause, args = scope(actor, 's.user_id')
                 where = 'AND ' + clause if clause else ''
                 return {'databases': [dict(r) for r in db.execute("SELECT s.id AS site_id,s.domain,s.database_name,u.username FROM sites s JOIN users u ON u.id=s.user_id WHERE s.database_name IS NOT NULL " + where + ' ORDER BY s.domain', args)]}
-            if method in ('hosting.enable', 'hosting.php', 'hosting.wordpress', 'hosting.tls', 'databases.create', 'backups.full', 'backups.restore'):
+            if method in ('hosting.enable', 'hosting.php', 'hosting.wordpress', 'hosting.tls', 'databases.create', 'backups.full', 'backups.restore', 'backups.verify'):
                 return self.hosting_job(db, actor, method, data)
             if method == "logout":
                 db.execute("DELETE FROM sessions WHERE token=?", (digest(request["token"]),))
@@ -851,8 +851,12 @@ class Engine:
                 db.execute('UPDATE users SET storage_mb=? WHERE id=?', (requested, owner['id']))
             data = {'storage_mb': requested}
         else:
-            if action == 'backups.restore':
+            if action in ('backups.restore', 'backups.verify'):
+                if action == 'backups.verify' and set(data) != {'id'}:
+                    raise Fault('Backup verification accepts only a saved copy ID.')
                 backup_id = text(data.get('id'), 'backup', 32)
+                if action == 'backups.verify' and not re.fullmatch(r'[0-9a-f]{24}', backup_id):
+                    raise Fault('Choose a valid full backup ID.')
                 row = db.execute("SELECT * FROM backups WHERE id=? AND kind='full'", (backup_id,)).fetchone()
                 if not row:
                     raise Fault('Full backup not found.', 404)
@@ -880,7 +884,8 @@ class Engine:
         if db.execute("SELECT 1 FROM jobs WHERE status IN ('queued','running')").fetchone():
             raise Fault('A hosting operation is already running. Wait for it to finish.', 409)
         job_id, now = secrets.token_hex(12), int(time.time())
-        db.execute("INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?)", (job_id, owner['id'], site['id'] if site else None, action, 'queued', 'Waiting to start.', now, now))
+        waiting = 'Waiting to verify archive %s.' % data['id'] if action == 'backups.verify' else 'Waiting to start.'
+        db.execute("INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?)", (job_id, owner['id'], site['id'] if site else None, action, 'queued', waiting, now, now))
         if schedule_site is not None:
             db.execute("UPDATE backup_schedules SET last_job=?,last_status='queued',last_error='',last_run=? WHERE site_id=?", (job_id, now, schedule_site))
         self.log(db, actor, action + '.queued', site['domain'] if site else owner['username'])
@@ -895,8 +900,10 @@ class Engine:
         try:
             with self.hosting.worker_lock:
                 with self.db() as db:
-                    db.execute("UPDATE jobs SET status='running',message='Working on your server.',updated=? WHERE id=?", (int(time.time()), job_id))
+                    working = 'Checking archive %s.' % data['id'] if action == 'backups.verify' else 'Working on your server.'
+                    db.execute("UPDATE jobs SET status='running',message=?,updated=? WHERE id=?", (working, int(time.time()), job_id))
                 result = {}
+                message = 'Completed successfully.'
                 if action == 'hosting.enable':
                     with self.db() as db:
                         used = {r[0] for r in db.execute('SELECT hosting_slot FROM users WHERE hosting_slot IS NOT NULL')}
@@ -933,6 +940,11 @@ class Engine:
                     result = self.offsite.fetch(data['id'], site, owner)
                 elif action == 'databases.import':
                     result = self.databases.import_sql(site, owner, data)
+                elif action == 'backups.verify':
+                    from .backup_verification import verify
+                    checked = verify(self, site, owner, data['id'])
+                    message = ('Verified archive %s: %d files (%d bytes), SQL %d bytes. SHA-256 %s. Application recovery was not tested.'
+                               % (checked['id'], checked['files'], checked['file_bytes'], checked['sql_bytes'], checked['sha256']))
                 elif action == 'backups.restore':
                     with self.hosting.paused(self.hosting.slot(owner)):
                         result = self.hosting.restore(site, owner, data['id'])
@@ -942,13 +954,15 @@ class Engine:
                         for key in allowed & result.keys():
                             db.execute('UPDATE sites SET ' + key + '=? WHERE id=?', (result[key], site['id']))
                 with self.db() as db:
-                    db.execute("UPDATE jobs SET status='complete',message='Completed successfully.',updated=? WHERE id=?", (int(time.time()), job_id))
+                    db.execute("UPDATE jobs SET status='complete',message=?,updated=? WHERE id=?", (message, int(time.time()), job_id))
                     self.log(db, actor, action + '.complete', site['domain'] if site else owner['username'])
                     if schedule_site is not None:
                         db.execute("UPDATE backup_schedules SET last_status='complete',last_backup=?,last_error='' WHERE site_id=? AND last_job=?", (result['id'], schedule_site, job_id))
         except Exception as error:
             traceback.print_exc()  # Faults never contain passwords or subprocess output.
             message = str(error) if isinstance(error, Fault) else 'The hosting operation failed. Inspect the server log before retrying.'
+            if action == 'backups.verify':
+                message = 'Archive %s: %s' % (data['id'], message)
             with self.db() as db:
                 db.execute("UPDATE jobs SET status='failed',message=?,updated=? WHERE id=?", (message[:300], int(time.time()), job_id))
                 self.log(db, actor, action + '.failed', site['domain'] if site else owner['username'])

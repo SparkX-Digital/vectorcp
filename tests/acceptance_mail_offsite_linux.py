@@ -26,6 +26,7 @@ from vectorcp.mail_recovery import Recovery, MAX_BYTES
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--apply', action='store_true')
+    p.add_argument('--scheduled', action='store_true', help='Also exercise the draft required-copy policy through its hardened service')
     args = p.parse_args()
     state = Path('/var/lib/vectorcp')
     if not args.apply or os.geteuid() != 0 or not (state / 'acceptance-context.json').is_file():
@@ -132,6 +133,10 @@ def main():
         assert client.search(None, 'HEADER', 'Subject', name)[1][0]; client.logout()
         assert records() == before_records
         passed('missing local copy is fetched without touching live mail, then explicit additive recovery is readable through IMAPS while newer inbox mail survives')
+
+        if args.scheduled:
+            from acceptance_mail_scheduled_offsite_linux import verify_schedules
+            verify_schedules(r, o, address, d, destinations, evidence, passed, session)
 
         # Maximum-size transport fixture, never written into a live Maildir.
         large_id = secrets.token_hex(12); large = r.root / large_id

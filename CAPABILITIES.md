@@ -18,8 +18,13 @@ security and file workflows are not part of the immutable 0.4.2 download; see
 
 Unreleased database and recovery workflows are described in
 [DATABASE_ADMIN.md](DATABASE_ADMIN.md) and [BACKUP_SCHEDULING.md](BACKUP_SCHEDULING.md).
-SQL import/export is bounded; the browser is read-only. SFTP is the only remote
+SQL import/export is bounded; the browser is read-only. A table structure reader
+(columns, index parts and same-database relationships) is a 0.4.9 draft candidate
+awaiting real MariaDB acceptance; VCP-0805 remains Partial. SFTP is the only remote
 transport implemented. Daily, weekly and monthly retention are implemented; configurable staging remains pending.
+Saved full website archive verification is also a 0.4.9 candidate, with its
+Linux acceptance pending. Internal file/SQL checks do not prove application or
+independent-server recovery; no catalog status is promoted by this addition.
 
 The optional Unreleased public authoritative profile and its limits are described
 in [PUBLIC_DNS.md](PUBLIC_DNS.md). Managed zone deletion, snapshots and consistency
@@ -39,6 +44,8 @@ owner-only local [mail schedules](MAIL_BACKUPS.md) select up to eight existing
 mailboxes with opt-in lineage-scoped count retention. Broader account/component
 schedules and independent offsite recovery remain open. Root-only manual
 [encrypted SFTP copies](MAIL_OFFSITE.md) verify existing snapshots and private receipts.
+The 0.4.9 candidate adds opt-in required scheduled copies with keep-all local
+storage and a read-only owner status view; native hardened-service acceptance is pending. Catalog counts stay unchanged.
 Loopback native acceptance does not establish Internet delivery.
 
 Stable IDs identify work items and acceptance evidence. A row is a user workflow,

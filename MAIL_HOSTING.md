@@ -5,7 +5,8 @@ distribution's Postfix 3.5 and Dovecot 2.3 packages. This is a limited developme
 profile: mailbox creation, password changes, quotas, suspension, local-domain
 delivery, authenticated SMTP submission and IMAPS are implemented. Same-domain
 receive-only aliases are also implemented. External forwarding, webmail, spam/virus
-filtering, signing, automatic offsite mail schedules and broader routing remain planned.
+filtering, signing and broader routing remain planned. Required scheduled encrypted
+copies are a 0.4.9 candidate awaiting native service acceptance.
 Root-only local message snapshots and additive recovery are implemented below. Internet delivery and reputation are not accepted.
 
 The profile is optional. An application upgrade adds the controls without
@@ -222,7 +223,8 @@ copies as root before reclaiming it. There is no automatic removal workflow.
 This is **local message recovery**, separate from website backup/restore and
 portable account transfers. Version 0.4.6 adds opt-in owner-only [UTC schedules](MAIL_BACKUPS.md).
 Owner-only local retention and manual [encrypted SFTP snapshot copies](MAIL_OFFSITE.md)
-are available in development source. Automatic offsite schedules, cross-server import, clean-host reconstruction of accounts/aliases,
+are available in development source. Required scheduled copies with keep-all storage
+are a 0.4.9 candidate awaiting native acceptance; see the backup guide. Cross-server import, clean-host reconstruction of accounts/aliases,
 queue recovery and a customer/reseller recovery interface remain open. Local
 snapshots on the same server do not protect against server loss. Consult the
 [Dovecot Maildir format](https://doc.dovecot.org/2.3/admin_manual/mailbox_formats/maildir/)

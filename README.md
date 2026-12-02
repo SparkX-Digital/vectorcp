@@ -13,7 +13,7 @@ fee. A user's VPS is one deployment. Do not embed its credentials or customer
 data in the source. Supported installation target: dedicated AlmaLinux 9;
 x86-64 has been exercised. Other platforms and ARM64 remain unverified.
 
-The current development branch (source version **0.4.8**) adds **Unreleased** session management,
+The current development branch (source version **0.4.9**, draft candidate) adds **Unreleased** session management,
 authenticator/recovery codes, password controls, account search/contact editing,
 selected-account changes, recursive file operations, trash, permissions and ZIP
 archives. These additions are not in the immutable 0.4.2 download. See the
@@ -33,8 +33,10 @@ mail domains, scoped mailboxes, SMTP/IMAPS with TLS, quotas and interruption
 recovery, receive-only aliases and root-only local message snapshots with additive
 recovery. Owner-only [UTC mail schedules](MAIL_BACKUPS.md) use the same snapshots, with opt-in count retention after verified replacement.
 Owner-only [encrypted SFTP mail copies](MAIL_OFFSITE.md) verify existing snapshots through private receipts.
-Webmail, filtering, signing, automatic offsite mail schedules and Internet
-delivery acceptance remain open. Application upgrades do not install or activate mail.
+The 0.4.9 candidate adds required encrypted copies to owner schedules with keep-all
+local storage and a read-only owner schedule monitor in the email workspace;
+native service acceptance is pending. Webmail, filtering, signing
+and Internet delivery acceptance remain open. Application upgrades do not install or activate mail.
 
 ## Project
 
@@ -149,6 +151,10 @@ verified SFTP copies are described in [BACKUP_SCHEDULING.md](BACKUP_SCHEDULING.m
 interrupted-change/service repair.
 [DATABASE_ADMIN.md](DATABASE_ADMIN.md) covers scoped users, table browsing and SQL
 import/export. Keep an independent recovery copy.
+The 0.4.9 candidate adds a read-only table structure view; real MariaDB acceptance
+remains pending, alongside the mail scheduling gate. It is not a deployed release.
+It also adds [saved website backup verification](BACKUP_VERIFICATION.md) as a
+scoped background job, with its own native acceptance still pending.
 
 ## Installation
 
@@ -234,7 +240,7 @@ See `VERIFICATION.md` for the exact live evidence and remaining limitations.
 
 ## Remaining product scope
 
-Dynamic inherited plans, nested resellers, webmail/filtering/signing and automatic offsite mail schedules, full public DNS acceptance/DNSSEC, customer shells
+Dynamic inherited plans, nested resellers, webmail/filtering/signing, native scheduled encrypted-copy acceptance, full public DNS acceptance/DNSSEC, customer shells
 and FTP, encrypted incremental backups, additional remote transports, arbitrary application runtimes,
 cron/Git, migration, WAF/scanning, billing, update/rollback management and AI/MCP
 integrations remain further work. Independent security review, sustained load,
