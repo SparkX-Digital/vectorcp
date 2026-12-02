@@ -153,6 +153,8 @@ interrupted-change/service repair.
 import/export. Keep an independent recovery copy.
 The 0.4.9 candidate adds a read-only table structure view; real MariaDB acceptance
 remains pending, alongside the mail scheduling gate. It is not a deployed release.
+It also adds [saved website backup verification](BACKUP_VERIFICATION.md) as a
+scoped background job, with its own native acceptance still pending.
 
 ## Installation
 

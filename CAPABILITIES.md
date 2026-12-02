@@ -22,6 +22,9 @@ SQL import/export is bounded; the browser is read-only. A table structure reader
 (columns, index parts and same-database relationships) is a 0.4.9 draft candidate
 awaiting real MariaDB acceptance; VCP-0805 remains Partial. SFTP is the only remote
 transport implemented. Daily, weekly and monthly retention are implemented; configurable staging remains pending.
+Saved full website archive verification is also a 0.4.9 candidate, with its
+Linux acceptance pending. Internal file/SQL checks do not prove application or
+independent-server recovery; no catalog status is promoted by this addition.
 
 The optional Unreleased public authoritative profile and its limits are described
 in [PUBLIC_DNS.md](PUBLIC_DNS.md). Managed zone deletion, snapshots and consistency

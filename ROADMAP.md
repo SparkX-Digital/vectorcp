@@ -2,7 +2,7 @@
 
 VectorCP aims to become a complete open-source hosting control panel for server
 owners, resellers and customers. The published development snapshot is **0.4.8**
-(30 November 2026). **0.4.9** is a draft candidate dated 1 December 2026, with
+(30 November 2026). **0.4.9** is a draft candidate updated 2 December 2026, with
 native acceptance pending. Frozen prior downloads remain available.
 [FEATURES.md](FEATURES.md) is the detailed capability map;
 [VERIFICATION.md](VERIFICATION.md) records what has actually been exercised.
@@ -65,6 +65,8 @@ independent-server disaster recovery.
 The draft table structure reader extends scoped MariaDB browsing with columns,
 indexes and same-database relationships; real MariaDB acceptance is pending.
 Schema editing, additional engines and broader administration remain open.
+The candidate also verifies saved website archive integrity without live-site
+replacement. This does not complete the independent recovery gate.
 
 Complete when every operation enforces role/ownership and resource limits, and
 the documented recovery/migration path succeeds on real test installations.

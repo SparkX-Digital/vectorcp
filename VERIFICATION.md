@@ -1,22 +1,25 @@
-# Draft candidate 0.4.9 — 1 December 2026
+# Draft candidate 0.4.9 — 2 December 2026
 
 The catalog remains **253 workflows: 53 Available, 32 Partial and 168 Planned**.
 Required encrypted copies for selected owner mail schedules and a read-only
-database structure view are implemented in this candidate. **Native MariaDB
-structure and hardened-service/SFTP
+database structure view and saved website archive verification are implemented
+in this candidate. **Native archive verification, MariaDB structure and hardened-service/SFTP
 acceptance remains pending.** This candidate is not merged, deployed or published
 as a website download. Existing evidence below belongs to its immutable version.
 
-- **315 local Python unit/HTTP checks pass**, including ten new database structure
+- **331 local Python unit/HTTP checks pass**, including fourteen new archive
+  integrity/job cases, a delegated-hierarchy case and a real HTTP job case;
+  ten database structure
   boundary/hierarchy cases, its HTTP boundary, seven owner-monitor
   privacy/authorization cases and its HTTP boundary. The existing 25 policy/
   scheduled-copy checks remain covered. Nine scheduled-copy cases use actual age
   tools with a private filesystem transport stand-in, not real SFTP.
-- **23 JavaScript checks** and syntax checks pass, including six structure
+- **28 JavaScript checks** and syntax checks pass, including five new archive
+  confirmation/history cases, six structure
   escaping/default/empty-state/dialog-lifecycle cases, owner-only loading,
   status failure isolation, session expiry, escaped values and honest receipt/
   interrupted-attempt wording. The candidate website
-  builds 41 pages with 26 searchable guides; link, preserved-download checksum
+  builds 42 pages with 27 searchable guides; link, preserved-download checksum
   and candidate-claim checks pass.
 - No native result is claimed for 0.4.9. The pending Linux extension is prepared
   source only; prior native results below apply to their own dated snapshots.
@@ -36,6 +39,21 @@ have not yet run against real MariaDB for this candidate. The prepared new group
 in `tests/acceptance_data_linux.py --allow-disposable-host` covers native defaults,
 composite index/FK parts, views and unchanged existing records. Run it only on
 the marked isolated guest; these prepared assertions are not acceptance evidence.
+
+Saved-backup verification checks actual gzip/tar streams and file/SQL checksums
+locally, including an archive from the existing full-backup writer. Tests reject
+unsafe sources/entries, oversized decoding/metadata, corruption and source changes;
+jobs preserve failures without replay. The browser workflow uses synthetic
+archives, not a native MariaDB instance. Its prepared Linux group checks the
+saved archive and service PIDs without live-site replacement; that group has
+not run for this candidate. Internal integrity does not prove origin or recovery.
+
+The repaired web route passes its real authenticated/CSRF HTTP job test. Actual
+local browser checks show a healthy archive completing and a damaged copy failing,
+with both preserved. At 320, 390, 463, 768, 1280 and 1920 CSS pixels the document
+has no horizontal overflow; tables scroll within labelled keyboard regions. The
+320-pixel confirmation has no inner horizontal overflow. These are synthetic
+local archive checks, not a native MariaDB or live-server recovery result.
 
 The focused checks cover actual age encryption with a private filesystem SFTP
 stand-in, receipt-gated success, configuration drift before and after snapshot,
