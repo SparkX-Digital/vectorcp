@@ -11,6 +11,11 @@ function backupSchedulePanel(){
   const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
   return `<section class="panel"><div class="panel-head"><h2>Automatic backups</h2><button class="secondary" data-action="new-backup-schedule">Add schedule</button></div><p class="note-line">Times use UTC. Keep 1–4 scheduled copies per website within the shared customer limit of 5 copies and 512 MB. Manual copies are preserved. A new backup must succeed before older scheduled copies are removed.</p>${state.schedules?.length?`<div class="table-wrap"><table><thead><tr><th>Website</th><th>Schedule</th><th>Latest run</th><th></th></tr></thead><tbody>${state.schedules.map(s=>`<tr><td><strong>${e(s.domain)}</strong><div class="small muted">${bytes(s.stored_bytes)} · ${s.stored_copies} customer copies</div></td><td>${s.enabled?e(s.frequency==='monthly'?'Monthly, day '+s.monthday:s.frequency==='weekly'?days[s.weekday]:'Daily')+' at '+String(s.hour).padStart(2,'0')+':00 UTC':'Paused'}<div class="small muted">Keep ${s.keep} · Next: ${s.enabled?e(date(s.next_run)):'—'}</div></td><td>${e(s.last_status)}${s.last_run?`<div class="small muted">${e(date(s.last_run))}</div>`:''}${s.last_error?`<div class="small">${e(s.last_error)}</div>`:''}</td><td><div class="table-actions"><button class="quiet" data-action="edit-backup-schedule" data-site="${s.site_id}">Edit</button><button class="quiet" data-action="run-backup-schedule" data-site="${s.site_id}">Run now</button><button class="quiet" data-action="delete-backup-schedule" data-site="${s.site_id}">Remove</button></div></td></tr>`).join('')}</tbody></table></div>`:empty('Back up on a regular schedule.','Choose an isolated website and a daily, weekly or monthly time.','','clock')}</section>`;
 }
+function backupVerificationPanel(){
+  const checks=(state.jobs||[]).filter(j=>j.action==='backups.verify');
+  return `<section class="panel"><div class="panel-head"><h2>Recent backup checks</h2></div><p class="note-line">Checks inspect the saved archive without replacing website files or importing SQL. Results describe that attempt; they do not prove the copy is unchanged now or that an application can recover. Only checks within the latest 30 background jobs are shown.</p>`+
+    (checks.length?`<div class="table-wrap"><table><thead><tr><th>Website</th><th>Last updated</th><th>Status</th><th>Result</th></tr></thead><tbody>${checks.map(j=>`<tr><td>${e(state.sites.find(s=>s.id===j.site_id)?.domain||'Website unavailable')}</td><td>${e(date(j.updated))}</td><td>${statusPill(j.status)}</td><td class="backup-check-result">${e(j.message)}</td></tr>`).join('')}</tbody></table></div>`:empty('No recent backup checks.','Choose Verify on a full saved copy to inspect its files and SQL checksums.','','backups'))+'</section>';
+}
 function databaseGrantFields(selected=[]){
   return '<fieldset class="data-permissions"><legend>Database permissions</legend>'+state.databaseInfo.privileges.map(p=>`<label><input type="checkbox" name="privileges" value="${e(p)}" ${selected.includes(p)?'checked':''}>${e(p)}</label>`).join('')+'</fieldset>';
 }
@@ -48,6 +53,11 @@ function databaseSecret(result){
   showModal('Save these connection details','This password is shown once. Store it privately before closing.','close-details',`<dl class="data-secret"><dt>Database</dt><dd>${e(result.name)}</dd><dt>Username</dt><dd>${e(result.username)}</dd><dt>Password</dt><dd class="mono">${e(result.password)}</dd><dt>Socket</dt><dd class="mono">${e(result.socket)}</dd></dl>`,'I have saved it');
 }
 async function dataToolAction(action,button){
+  if(action==='verify-backup'){
+    const backup=state.backups.find(b=>b.id===button.dataset.id&&b.kind==='full');
+    if(!backup)throw new Error('Choose a full saved copy from the current backup list.');
+    showModal('Verify saved backup?','Check the archive, file and SQL checksums without replacing the running website. No PHP pause, database import or network transfer is performed.','verify-backup',`<input type="hidden" name="id" value="${e(backup.id)}"><p><strong>${e(backup.domain)}</strong> · ${e(date(backup.created))}</p><p class="small muted">Verification checks internal integrity, not the archive’s origin or application recovery. Follow the result in Recent backup checks.</p>`,'Start check');return true;
+  }
   if(action==='structure-database'){await openDatabaseStructure(button.dataset.table);return true;}
   if(action==='offsite-next'||action==='offsite-previous'){state.offsiteOffset=Math.max(0,(state.offsiteOffset||0)+(action==='offsite-next'?100:-100));await loadPage('backups');return true;}
   if(action==='send-offsite'){
@@ -91,6 +101,9 @@ async function dataToolAction(action,button){
   return false;
 }
 async function dataToolSubmit(kind,form,data){
+  if(kind==='verify-backup'){
+    await api('backups.verify',{id:data.id});closeModal();await loadPage('backups');notify('Backup check started. See Recent backup checks for its result.');return true;
+  }
   if(kind==='send-offsite'||kind==='fetch-offsite'){
     await api(kind==='send-offsite'?'backups.offsite.send':'backups.offsite.fetch',data);closeModal();await loadPage('backups');notify('Offsite job started. Check Background jobs for its result.');return true;
   }

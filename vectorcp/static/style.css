@@ -322,6 +322,7 @@ dialog:has(.database-structure) { width:min(1040px,calc(100% - 32px)); }
 .table-wrap.database-structure table { min-width:840px; }
 .database-structure td,.database-structure th { max-width:260px; overflow-wrap:anywhere; white-space:normal; }
 .database-structure:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+.backup-check-result { min-width:260px; max-width:540px; overflow-wrap:anywhere; }
 @media(max-width:600px) { .data-permissions { grid-template-columns:minmax(0,1fr); } .data-permissions label { min-height:44px; } }
 
 .account-transfer-size { white-space:nowrap; }
