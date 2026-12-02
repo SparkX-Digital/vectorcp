@@ -1,7 +1,9 @@
 # Website maintenance history
 
-## Unpublished 0.4.9 candidate — 1 December 2026
+## Unpublished 0.4.9 candidate — 2 December 2026
 
+- Prepare the saved-backup verification guide, dated candidate history and
+  historical-check limits. No candidate website/download publication is implied.
 - Prepare the database structure guide and correct the roadmap release reference.
   Keep real MariaDB acceptance visibly pending and browser administration partial.
 
