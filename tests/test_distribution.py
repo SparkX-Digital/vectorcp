@@ -56,6 +56,21 @@ class DistributionTests(unittest.TestCase):
             with self.subTest(method=method): self.denied(404,lambda:self.call(self.reseller,method,data))
         self.assertIn('ready',self.call(self.reseller,'files.read',{'site_id':self.sid,'path':'index.html'})['content'])
 
+    def test_backup_verification_jobs_follow_owner_reseller_and_customer_scope(self):
+        self.e.hosting.enabled=True
+        bid='b'*24
+        with self.e.db() as db:
+            db.execute('UPDATE users SET hosting_slot=1 WHERE id=?',(self.cid,))
+            db.execute("INSERT INTO backups VALUES(?,?,?,?,?,?,'full')",(bid,self.cid,self.sid,'client.example.com',1,1))
+        with patch('vectorcp.core.threading.Thread.start'):
+            self.denied(404,lambda:self.call(self.other,'backups.verify',{'id':bid}))
+            for actor in (self.admin,self.reseller,self.client):
+                result=self.call(actor,'backups.verify',{'id':bid})
+                jobs=self.call(actor,'jobs.list')['jobs']
+                self.assertTrue(any(j['id']==result['job_id'] and j['action']=='backups.verify' for j in jobs))
+                self.assertEqual(self.call(self.other,'jobs.list')['jobs'],[])
+                with self.e.db() as db:db.execute('DELETE FROM jobs WHERE id=?',(result['job_id'],))
+
     def test_reservations_include_locked_customers_and_reject_overallocation(self):
         self.customer(self.reseller,'second',plan_id=self.cplan)
         self.call(self.reseller,'accounts.active',{'id':self.cid,'active':False})

@@ -2,9 +2,11 @@ import http.client
 import base64
 import hashlib
 import json
+import io
 from pathlib import Path
 import secrets
 import tempfile
+import tarfile
 import threading
 import time
 import unittest
@@ -143,6 +145,42 @@ class HttpBoundaryTests(unittest.TestCase):
             self.assertEqual(self.request('POST', '/api', payload, {'Cookie': cookie, 'Origin': 'https://unrelated.example'})[0], 403)
             bad = dict(payload, data=dict(payload['data'], sql='DROP TABLE records'))
             self.assertEqual(self.request('POST', '/api', bad, {'Cookie': cookie})[0], 400)
+
+    def test_backup_verification_runs_a_real_job_through_csrf_checked_http(self):
+        cookie, csrf, _ = self.login()
+        admin = self.engine.login({'username': 'administrator', 'password': self.password})
+        def call(method, data):
+            return self.engine.dispatch(dict(method=method, data=data, token=admin['token'], csrf=admin['csrf']))
+        uid = call('accounts.create', {'username': 'verifyhttp', 'name': 'HTTP backup fixture', 'password': secrets.token_urlsafe(24)})['id']
+        sid = call('sites.create', {'domain': 'verify-http.example.test', 'user_id': uid})['id']
+        with self.engine.db() as db:
+            used = {r[0] for r in db.execute('SELECT hosting_slot FROM users WHERE hosting_slot IS NOT NULL')}
+            slot = next(n for n in range(1, 17) if n not in used)
+            db.execute('UPDATE users SET hosting_slot=? WHERE id=?', (slot, uid))
+        bid, content = secrets.token_hex(12), b'HTTP verification fixture'
+        manifest = dict(format=1, site_id=sid, domain='verify-http.example.test', runtime='static', database_name=None, wordpress_version=None, files={'index.html': hashlib.sha256(content).hexdigest()})
+        path = self.engine.backups / (bid + '.tar.gz')
+        with tarfile.open(path, 'w:gz') as archive:
+            for name, data in (('bundle/public/index.html', content), ('bundle/manifest.json', json.dumps(manifest).encode())):
+                item = tarfile.TarInfo(name); item.size = len(data); archive.addfile(item, io.BytesIO(data))
+        path.chmod(0o600)
+        with self.engine.db() as db:
+            db.execute("INSERT INTO backups VALUES(?,?,?,?,?,?,'full')", (bid, uid, sid, 'verify-http.example.test', path.stat().st_size, 1))
+        payload = {'method': 'backups.verify', 'data': {'id': bid}}
+        self.assertEqual(self.request('POST', '/api', payload)[0], 401)
+        self.assertEqual(self.request('POST', '/api', payload, {'Cookie': cookie})[0], 403)
+        self.assertEqual(self.request('POST', '/api', payload, {'Cookie': cookie, 'X-CSRF-Token': csrf, 'Origin': 'https://unrelated.example'})[0], 403)
+        with patch.object(self.engine.hosting, 'enabled', True):
+            status, headers, body = self.request('POST', '/api', payload, {'Cookie': cookie, 'X-CSRF-Token': csrf})
+            self.assertEqual(status, 200); self.assertEqual(headers['Cache-Control'], 'no-store')
+            job = json.loads(body)['job_id']; deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                with self.engine.db() as db:
+                    row = db.execute('SELECT * FROM jobs WHERE id=?', (job,)).fetchone()
+                if row['status'] not in ('queued', 'running'):
+                    break
+                time.sleep(.01)
+        self.assertEqual(row['status'], 'complete'); self.assertIn('Application recovery was not tested.', row['message'])
 
     def test_routing_http_contract_persists_preferences_and_requires_csrf(self):
         cookie,csrf,_=self.login()

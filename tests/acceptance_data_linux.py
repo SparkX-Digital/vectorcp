@@ -202,8 +202,22 @@ try:
     hosts.write_text('[127.0.0.1]:22222 '+host.with_suffix('.pub').read_text())
     offsite_config.parent.mkdir(mode=0o700,exist_ok=True)
     offsite_config.write_text(json.dumps([{'id':'test-sftp','label':'Disposable SFTP fixture','host':'127.0.0.1','port':22222,'user':'vectorcp-offsite-test','path':str(backups),'key':str(key),'known_hosts':str(hosts)}]));offsite_config.chmod(0o600)
-    manual=complete(call('backups.full',{'site_id':sid}))
+    # Mirror the real agent's private umask for this direct Engine fixture.
+    previous_umask=os.umask(0o077)
+    try:
+        manual=complete(call('backups.full',{'site_id':sid}))
+    finally:
+        os.umask(previous_umask)
     saved=call('backups.list')['backups'][0]
+    archive_before=call('backups.describe',{'id':saved['id']})
+    pid_args=['systemctl','show','--property=MainPID','vectorcp-php@01.service','vectorcp-db@01.service']
+    pids_before=run(pid_args)
+    checked=complete(call('backups.verify',{'id':saved['id']}))
+    assert 'Application recovery was not tested.' in checked['message']
+    assert archive_before==call('backups.describe',{'id':saved['id']})
+    assert run(pid_args)==pids_before
+    assert call('databases.browse',{'site_id':sid,'table':'records'})['rows']==before
+    record('Saved website archive verification checks real files/SQL without replacing data or restarting services')
     complete(call('backups.offsite.send',{'id':saved['id'],'destination':'test-sftp'}))
     remote=call('backups.offsite.list')['copies'][0]
     assert len(list(backups.glob(saved['id']+'-*.tar.gz')))==1
