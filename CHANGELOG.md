@@ -10,7 +10,7 @@ checksums, versioning and publication rules.
 Future changes will be recorded here after implementation and verification.
 Planned capabilities remain in the roadmap.
 
-## 0.4.9 — 2 December 2026 · Draft development candidate
+## 0.4.9 — 7 December 2026 · Draft development candidate
 
 ### Added
 
@@ -40,6 +40,13 @@ Planned capabilities remain in the roadmap.
   compatible without optional encryption tools. Interrupted sends are not replayed.
 - A prepared native scheduling extension for the marked disposable guest, covering
   the actual hardened service, pinned-host-key refusal, drift and acknowledgement.
+
+### Fixed
+
+- Fresh optional mail installation now gives its lookup directory the required
+  traversal permissions even when root uses a restrictive `077` umask. This
+  prevents temporary mailbox authentication failures while preserving private
+  lookup-file permissions and refusing existing directories or symlink targets.
 
 ### Development limits
 

@@ -25,7 +25,8 @@ These tools do not provide a server-wide SQL console or a separate admin login.
   snapshot; application changes between reads may affect results. Other-schema
   references, comments, view bodies, triggers and check expressions are omitted.
   The dialog discards late responses after it closes or the workspace changes.
-  **Real MariaDB acceptance for this candidate is pending; it is not deployed.**
+  **Real MariaDB acceptance passed on the marked AlmaLinux 9.9 guest on
+  7 December 2026; the candidate is not a deployed release.**
 - Create up to eight additional local users per website with generated logins,
   a descriptive label and individually selected database permissions. There are
   no global, FILE, SUPER, user-management or grant-option privileges. Existing
@@ -63,6 +64,7 @@ Tests: `tests/test_databases.py` covers boundary/failure contracts;
 the candidate metadata scope, limits, escaping and dialog lifecycle;
 `tests/acceptance_data_linux.py` exercises actual MariaDB grants, SQL import,
 rollback, export and table browsing in a marked disposable AlmaLinux guest.
-Its new structure group is prepared source only until that gate is executed.
+Its structure group passed on 7 December 2026, covering defaults, composite
+index/foreign-key parts, views and unchanged existing records.
 
 Implementation references: [MariaDB GRANT](https://mariadb.com/docs/server/reference/sql-statements/account-management-sql-statements/grant) and [MariaDB client binary mode](https://mariadb.com/docs/server/clients-and-utilities/mariadb-client/mariadb-command-line-client).

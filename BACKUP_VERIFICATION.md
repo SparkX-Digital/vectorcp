@@ -1,7 +1,7 @@
 # Verify a saved website backup
 
-**0.4.9 draft candidate, updated 2 December 2026. Native acceptance is pending;
-this workflow is not deployed or published as a release.**
+**0.4.9 draft candidate, updated 7 December 2026. Native acceptance passed on
+the marked AlmaLinux 9.9 guest; this is not a deployed or published release.**
 
 In **Backups → Saved copies**, choose **Verify** on a full website copy, review
 the confirmation and start the check. Follow **Recent backup checks** for its
@@ -55,6 +55,6 @@ filenames, application values or parser output. Retry deliberately after reviewi
 a failure; retain another recovery copy before deleting anything.
 
 The local fixtures exercise real archive writing/parsing and job/HTTP boundaries.
-The additional group in `tests/acceptance_data_linux.py` is prepared to verify
-a real Linux files/SQL backup while preserving service PIDs and data. It has not
-yet run for this candidate. See [VERIFICATION.md](VERIFICATION.md).
+The group in `tests/acceptance_data_linux.py` passed on 7 December 2026,
+verifying a real Linux files/SQL backup while preserving service PIDs and data.
+See [VERIFICATION.md](VERIFICATION.md) for the isolated fixture and its limits.

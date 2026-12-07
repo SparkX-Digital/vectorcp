@@ -1,6 +1,6 @@
 # VectorCP capability catalog
 
-Updated 29 November 2026. This catalog defines the intended scope for a free,
+Updated 7 December 2026. This catalog defines the intended scope for a free,
 self-hosted hosting panel. It consolidates customer tools, reseller operations
 and server administration into original product requirements. It is not a
 claim that every tool is implemented.
@@ -11,8 +11,8 @@ in [FEATURES.md](FEATURES.md). **Partial** means a narrower implementation exist
 asserts an independent security audit or production acceptance. The 0.4.x
 installation-layout validation remains separate from earlier service evidence.
 
-Statuses describe the current development source. The **Unreleased** account,
-security and file workflows are not part of the immutable 0.4.2 download; see
+Statuses describe the current development source. Account, security and file
+workflows are included in the published 0.4.8 development snapshot; see
 [CHANGELOG.md](CHANGELOG.md), [ACCOUNT_SECURITY.md](ACCOUNT_SECURITY.md) and
 [FILE_MANAGER.md](FILE_MANAGER.md) for implementation limits and evidence.
 
@@ -20,10 +20,10 @@ Unreleased database and recovery workflows are described in
 [DATABASE_ADMIN.md](DATABASE_ADMIN.md) and [BACKUP_SCHEDULING.md](BACKUP_SCHEDULING.md).
 SQL import/export is bounded; the browser is read-only. A table structure reader
 (columns, index parts and same-database relationships) is a 0.4.9 draft candidate
-awaiting real MariaDB acceptance; VCP-0805 remains Partial. SFTP is the only remote
+verified against real MariaDB on the marked guest; VCP-0805 remains Partial. SFTP is the only remote
 transport implemented. Daily, weekly and monthly retention are implemented; configurable staging remains pending.
 Saved full website archive verification is also a 0.4.9 candidate, with its
-Linux acceptance pending. Internal file/SQL checks do not prove application or
+marked Linux acceptance passed on 7 December 2026. Internal file/SQL checks do not prove application or
 independent-server recovery; no catalog status is promoted by this addition.
 
 The optional Unreleased public authoritative profile and its limits are described
@@ -45,7 +45,8 @@ mailboxes with opt-in lineage-scoped count retention. Broader account/component
 schedules and independent offsite recovery remain open. Root-only manual
 [encrypted SFTP copies](MAIL_OFFSITE.md) verify existing snapshots and private receipts.
 The 0.4.9 candidate adds opt-in required scheduled copies with keep-all local
-storage and a read-only owner status view; native hardened-service acceptance is pending. Catalog counts stay unchanged.
+storage and a read-only owner status view; native hardened-service/SFTP checks
+passed on 7 December 2026. Catalog counts stay unchanged.
 Loopback native acceptance does not establish Internet delivery.
 
 Stable IDs identify work items and acceptance evidence. A row is a user workflow,

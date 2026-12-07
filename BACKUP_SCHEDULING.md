@@ -7,7 +7,7 @@ not a whole-account or whole-server migration system.
 
 The 0.4.9 candidate adds [saved-archive verification](BACKUP_VERIFICATION.md)
 without replacing the live website. This is an internal integrity check, not a
-restore rehearsal; native acceptance remains pending.
+restore rehearsal. Its native Linux files/SQL check passed on 7 December 2026.
 
 ## Schedules
 

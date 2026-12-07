@@ -1,7 +1,8 @@
 # Scheduled mail snapshots
 
-Development source **0.4.9 is a draft candidate**, awaiting native hardened-service
-acceptance. It adds optional required encrypted SFTP copies to root-only daily,
+Development source **0.4.9 is a draft candidate**, with native hardened-service/SFTP
+checks passed on the marked AlmaLinux 9.9 guest on 7 December 2026. It adds optional
+required encrypted SFTP copies to root-only daily,
 weekly and monthly UTC schedules for the optional managed native mail profile.
 Local-only schedules and count retention remain supported. It uses the existing verified
 [local message snapshot and additive restore](MAIL_HOSTING.md#local-message-snapshots-and-additive-recovery)
@@ -111,7 +112,8 @@ explicit subset of at most eight saved policies. It does not construct a new
 application Engine or Recovery instance, need an installed native-mail UID or
 invoke tools/services. Normal authenticated session activity can still be
 updated. A status read does not activate mail, run a backup, change a policy,
-contact a destination or replay recovery. Native acceptance remains pending.
+contact a destination or replay recovery. The native scheduling fixture also
+checks this metadata-only owner view.
 
 ## Status and interrupted attempts
 
@@ -165,8 +167,9 @@ recovery, profile changes and schedule commands refuse overlapping mutations.
 ## Required encrypted copies (draft candidate)
 
 This section describes the **0.4.9 candidate**. Its native hardened-service/SFTP
-acceptance is pending; keep the existing runtime until that gate passes. Ordinary
-upgrades do not activate the timer, install optional tools or configure storage.
+gate passed on 7 December 2026; it remains unpublished. Keep the existing runtime
+until a reviewed release and upgrade are available. Ordinary upgrades do not
+activate the timer, install optional tools or configure storage.
 
 First prepare the optional age tools, root-private recovery identity, pinned SFTP
 destination and independent key/receipt custody from [the encrypted mail guide](MAIL_OFFSITE.md).
@@ -318,11 +321,14 @@ drift, receipt-gated success, transfer/verification/capacity failures, interrupt
 receipt publication and preserve-only pause/opt-out/removal. Policy checks also
 cover legacy no-tool compatibility, strict metadata and the count-retention guard.
 These local tests do not establish actual hardened-service networking.
-Native acceptance for this candidate remains pending.
-The prepared extension `tests/acceptance_mail_offsite_linux.py --apply --scheduled`
-adds the actual hardened service, real pinned-key refusal, pre-maintenance drift
-and explicit acknowledgement after injected post-receipt process loss. It has not
-been run for this candidate yet; keep it on the marked disposable guest only.
+The extension `tests/acceptance_mail_offsite_linux.py --apply --scheduled`
+passed eight groups on the marked AlmaLinux 9.9 guest on 7 December 2026.
+It exercises the actual hardened service, metadata-only owner monitor, real
+pinned-key refusal, pre-maintenance drift and explicit acknowledgement after
+injected post-receipt process loss. Real age/SFTP also verifies a maximum 256 MB
+snapshot under a 256 MB scope. SFTP is a restricted user on the same guest;
+independent storage, Internet delivery and clean-host recovery remain unverified.
+Run acceptance fixtures only on the marked disposable guest.
 
 
 `tests/test_mail_backup_policy.py` covers no-write checks, monthly clamping,
