@@ -10,6 +10,34 @@ checksums, versioning and publication rules.
 Future changes will be recorded here after implementation and verification.
 Planned capabilities remain in the roadmap.
 
+## 0.4.10 — 7 December 2026 · Draft development candidate
+
+### Added
+
+- Recover a selected file, folder or all website files from an owned full backup.
+  Recovery can merge into the original location or use a new comparison folder.
+  Files added after the backup are kept; primary SQL, TLS and runtime settings
+  are unchanged. The complete private archive is verified before PHP pauses.
+- Scoped recovery confirmation and recent recovery history in the backup workspace.
+  New-folder recovery is the default. Conflicts, unsupported entries, missing
+  selections, quota limits and insufficient staging space fail before publication.
+
+### Fixed
+
+- Website recovery exchanges complete directories atomically, avoiding a missing
+  live root between renames. Full restoration rolls back files and SQL while PHP
+  remains stopped if configuration publication fails.
+- Old files stay inside a root-private directory until PHP resumes. A partial
+  cleanup failure cannot roll the website back to partly deleted files. Full
+  restore saves its pre-import SQL privately before replacing the database.
+- Unknown PHP service states fail closed. Already inactive PHP stays inactive.
+  Interrupted operations retain private working copies for administrator inspection;
+  automatic crash recovery and whole-server recovery remain pending.
+
+This candidate is not a stable release or a production deployment. See
+[FILE_RECOVERY.md](FILE_RECOVERY.md) and [VERIFICATION.md](VERIFICATION.md) for
+bounds, acceptance evidence and remaining recovery limits.
+
 ## 0.4.9 — 7 December 2026 · Draft development candidate
 
 ### Added

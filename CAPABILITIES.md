@@ -26,6 +26,13 @@ Saved full website archive verification is also a 0.4.9 candidate, with its
 marked Linux acceptance passed on 7 December 2026. Internal file/SQL checks do not prove application or
 independent-server recovery; no catalog status is promoted by this addition.
 
+Selected website file/folder recovery is a **0.4.10 draft candidate**. It supports
+in-place merge and a new comparison folder, keeps newer files and leaves SQL and
+website settings unchanged. Real isolated PHP/private SQL checks pass on the
+marked Linux guest. See [FILE_RECOVERY.md](FILE_RECOVERY.md) for storage limits and
+manual interruption handling. Broader component and whole-account recovery remain
+Partial; this addition completes only VCP-0714 within those documented bounds.
+
 The optional Unreleased public authoritative profile and its limits are described
 in [PUBLIC_DNS.md](PUBLIC_DNS.md). Managed zone deletion, snapshots and consistency
 repair are described in [DNS_RECOVERY.md](DNS_RECOVERY.md). External delegation,
@@ -210,7 +217,7 @@ preference, suspension precedence, failure recovery and acceptance scope.
 | VCP-0711 | FTP/FTPS accounts and client configuration | Planned |
 | VCP-0712 | Restricted SFTP and SSH keys | Planned |
 | VCP-0713 | WebDAV storage access | Planned |
-| VCP-0714 | File and directory recovery from backups | Planned |
+| VCP-0714 | File and directory recovery from backups | Available |
 
 ## Databases
 
