@@ -7,11 +7,13 @@ message and the exact mailbox/account identity before saving a private receipt.
 Fetching verifies the same checks before publishing a missing local snapshot.
 It never restores messages into a live mailbox by itself.
 
-This is a separate, manual workflow from [local schedules and retention](MAIL_BACKUPS.md).
-There is no automatic offsite schedule, remote discovery/deletion or clean-host
-reconstruction. Existing local retention does **not** wait for an offsite upload.
-Keep `--keep 0` if every local scheduled copy must remain until you verify its
-remote protection yourself. An ordinary upgrade does not install encryption tools,
+Manual sends remain separate from local retention: local-only schedules do **not**
+wait for a manual upload. The **0.4.9 draft candidate** adds opt-in
+[required scheduled encrypted copies](MAIL_BACKUPS.md#required-encrypted-copies-draft-candidate),
+with `--keep 0` enforced. Native hardened-service/SFTP checks passed on the marked
+AlmaLinux 9.9 guest on 7 December 2026; this candidate is not published as a
+website download or deployed. Remote discovery/deletion, remote-aware
+retention and clean-host reconstruction remain open. An ordinary upgrade does not install encryption tools,
 configure a destination, enable native mail or change routing.
 
 ## Owner preparation

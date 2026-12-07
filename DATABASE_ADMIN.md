@@ -1,6 +1,6 @@
 # Private database administration
 
-Unreleased 0.4.3 adds **Databases** to the owner, reseller and customer workspace.
+The **Databases** workspace serves owners, delegated resellers and customers.
 An isolated website still has one generated MariaDB database and its protected
 application user. MariaDB listens on the customer's Unix socket, without TCP.
 These tools do not provide a server-wide SQL console or a separate admin login.
@@ -10,6 +10,23 @@ These tools do not provide a server-wide SQL console or a separate admin login.
 - Browse 25 rows at a time, up to 64 columns, 512 bytes per displayed cell and an
   offset of 10,000. NULL remains distinguishable. Display is read-only, escapes
   HTML, and replaces invalid UTF-8. Concurrent application writes can change row order.
+- **0.4.9 draft candidate:** choose **Structure** beside a table to inspect column
+  types, nullability, native defaults, extra attributes and collations; ordered
+  index parts, uniqueness and prefixes; and foreign-key parts with update/delete
+  rules inside this database. Views expose column metadata, without their SQL
+  definition. This reader uses the selected website's application credentials,
+  accepts no SQL and changes no schema or records. It can start the existing
+  private database service, like the other database tools.
+  The view refuses more than 200 columns, 256 index parts or 128 foreign-key
+  parts, so a composite key is never silently cut off. Types and defaults show
+  their first 512 characters with an explicit truncation label. Defaults retain
+  MariaDB's representation: quoted literals, expressions and unreported defaults
+  are not evaluated or rewritten. Independent metadata queries are not a schema
+  snapshot; application changes between reads may affect results. Other-schema
+  references, comments, view bodies, triggers and check expressions are omitted.
+  The dialog discards late responses after it closes or the workspace changes.
+  **Real MariaDB acceptance passed on the marked AlmaLinux 9.9 guest on
+  7 December 2026; the candidate is not a deployed release.**
 - Create up to eight additional local users per website with generated logins,
   a descriptive label and individually selected database permissions. There are
   no global, FILE, SUPER, user-management or grant-option privileges. Existing
@@ -43,7 +60,11 @@ CSRF. Busy customer jobs block conflicting work. Import is a durable serialized 
 its result appears in Background jobs, including failure after a restart.
 
 Tests: `tests/test_databases.py` covers boundary/failure contracts;
+`tests/test_database_structure.py` and `tests/test_database_structure.js` cover
+the candidate metadata scope, limits, escaping and dialog lifecycle;
 `tests/acceptance_data_linux.py` exercises actual MariaDB grants, SQL import,
 rollback, export and table browsing in a marked disposable AlmaLinux guest.
+Its structure group passed on 7 December 2026, covering defaults, composite
+index/foreign-key parts, views and unchanged existing records.
 
 Implementation references: [MariaDB GRANT](https://mariadb.com/docs/server/reference/sql-statements/account-management-sql-statements/grant) and [MariaDB client binary mode](https://mariadb.com/docs/server/clients-and-utilities/mariadb-client/mariadb-command-line-client).

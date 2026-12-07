@@ -1,3 +1,67 @@
+# Draft candidate 0.4.9 — 7 December 2026
+
+The catalog remains **253 workflows: 53 Available, 32 Partial and 168 Planned**.
+Required encrypted copies for selected owner mail schedules, the read-only owner
+monitor, database structure and saved website archive verification are implemented.
+This candidate remains **unmerged, undeployed and unpublished as a website download**.
+Older evidence below belongs to its corresponding immutable snapshot.
+
+- **333 local Python unit/HTTP checks pass**, including two fresh-mail permission
+  regressions. The previous 331 checks cover archive integrity/jobs and HTTP,
+  database metadata scope, owner-monitor privacy and required-copy behavior.
+  The local encryption tests use real age and a filesystem SFTP stand-in.
+- **28 JavaScript checks pass**, including archive confirmation/history,
+  structure escaping and late-response handling, owner-only monitor loading,
+  errors, session expiry and honest result wording.
+- Native checks pass on an **isolated AlmaLinux 9.9 x86-64/Python 3.9 guest with
+  SELinux enforcing**. Fresh baseline services, PHP/private MariaDB isolation,
+  files/SQL restore and interrupted binary upload are exercised.
+- **Nine native data groups** cover real MariaDB grants/import/rollback,
+  structure defaults/composite indexes/foreign keys/views, unchanged records,
+  saved-archive verification without service restarts, and SFTP/schedule recovery.
+- **Eight native mail, four message-recovery, five schedule and eight retention
+  groups** pass through real SMTP, IMAPS, queues and hardened systemd services.
+  Check-only operations, quota/access denials, additive restore and interrupted
+  operations preserve the documented state and recovery boundaries.
+- **Eight encrypted-mail groups** pass with actual age and pinned restricted SFTP,
+  including the required-copy scheduling extension and metadata-only owner view.
+  Host-key/ciphertext refusal, pre-maintenance destination drift, interruption
+  after receipt publication and explicit acknowledgement are exercised.
+  A maximum **256 MB snapshot** sends and verifies under a **256 MB memory scope**.
+
+Fresh installation under a root `077` umask exposed a mail lookup directory that
+was masked to owner-only access. The installer now establishes the intended
+root/group ownership and exact traversal mode explicitly. Real filesystem tests
+cover umasks `000`, `022` and `077` and preserve existing directories/symlink
+targets. A fresh optional-mail installation was rehearsed after archiving the
+failed synthetic fixture; native SMTP/IMAPS and recovery checks then passed.
+Lookup files retain private root/group-read permissions; SELinux stays enforcing.
+
+Native data verification uses real saved files/SQL and checks preserved service
+PIDs and rows. The structure reader checks native defaults, composite keys and
+views while retaining existing data. The SFTP endpoint is a separate restricted
+user on the **same disposable guest**, not independent offsite storage. Synthetic
+copies, credentials and failure evidence are retained privately; the fixture
+leaves the extra listener, offsite configuration and timer stopped or unconfigured.
+No Internet mail, public DNS delegation, clean-host reconstruction, sustained
+production load or independent security audit is established by these checks.
+
+The local browser archive fixtures show healthy verification completing and a
+corrupt copy failing, with both preserved. At 320/390/463/768/1280/1920 CSS pixels,
+there is no horizontal document overflow; tables scroll in labelled keyboard
+regions, and the 320-pixel confirmation has no inner overflow. Structure and
+owner-monitor checks also cover scoped access, escaped values, read failures and
+late responses. These earlier browser fixtures use synthetic data; the native
+checks above provide the separate real service evidence.
+
+The candidate website has 42 pages and 27 searchable guides. The frozen 0.4.8
+source download is preserved unchanged. Public release, merge and deployment
+remain separate steps. Ordinary upgrades activate no mail, timer, storage,
+listener or routing changes. Internal archive hashes do not prove origin,
+independent storage or application recovery.
+
+---
+
 # Development snapshot 0.4.8 — 30 November 2026
 
 The catalog remains **253 workflows: 53 Available, 32 Partial and 168 Planned**.

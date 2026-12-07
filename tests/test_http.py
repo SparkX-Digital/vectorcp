@@ -2,9 +2,11 @@ import http.client
 import base64
 import hashlib
 import json
+import io
 from pathlib import Path
 import secrets
 import tempfile
+import tarfile
 import threading
 import time
 import unittest
@@ -80,6 +82,16 @@ class HttpBoundaryTests(unittest.TestCase):
         self.assertEqual(self.request('POST', '/api', {'method': 'mail.list', 'data': {}})[0], 401)
         self.assertEqual(self.request('POST', '/api', {'method': 'mail.domain', 'data': {}}, {'Cookie': cookie, 'X-CSRF-Token': 'forged'})[0], 403)
 
+    def test_owner_backup_monitor_is_authenticated_read_only_and_accepts_no_actions(self):
+        cookie, _, _ = self.login()
+        payload={'method':'mail.backups.status','data':{}}
+        status,headers,body=self.request('POST','/api',payload,{'Cookie':cookie})
+        self.assertEqual(status,200);self.assertTrue(json.loads(body)['read_only'])
+        self.assertEqual(headers['Cache-Control'],'no-store')
+        self.assertEqual(self.request('POST','/api',payload)[0],401)
+        self.assertEqual(self.request('POST','/api',payload,{'Cookie':cookie,'Origin':'https://unrelated.example'})[0],403)
+        self.assertEqual(self.request('POST','/api',dict(payload,data={'apply':True}),{'Cookie':cookie})[0],400)
+
     def test_dns_edits_and_new_operations_use_the_authenticated_http_boundary(self):
         cookie,csrf,_=self.login()
         headers={'Cookie':cookie,'X-CSRF-Token':csrf}
@@ -118,6 +130,57 @@ class HttpBoundaryTests(unittest.TestCase):
         for method in ('databases.import','databases.users.create','backups.schedule.save','backups.offsite.send'):
             status,_,_=self.request('POST','/api',{'method':method,'data':{'site_id':sid}},{'Cookie':cookie})
             self.assertEqual(status,403)
+
+    def test_database_structure_uses_authenticated_no_store_read_only_http(self):
+        from test_database_structure import metadata
+        cookie, _, _ = self.login()
+        payload = {'method': 'databases.structure', 'data': {'site_id': 99, 'table': 'records'}}
+        creds = {'name': 'site_99', 'username': 'site_99', 'password': secrets.token_urlsafe(32)}
+        with patch.object(self.engine.databases, 'allocation', return_value=({'database_name': 'site_99'}, {}, '01')), patch.object(self.engine.hosting, 'start_db'), patch.object(self.engine.databases, 'primary', return_value=creds), patch.object(self.engine.databases, 'rows', side_effect=metadata):
+            status, headers, body = self.request('POST', '/api', payload, {'Cookie': cookie})
+            self.assertEqual(status, 200); self.assertTrue(json.loads(body)['read_only'])
+            self.assertEqual(headers['Cache-Control'], 'no-store')
+            self.assertNotIn(creds['password'].encode(), body)
+            self.assertEqual(self.request('POST', '/api', payload)[0], 401)
+            self.assertEqual(self.request('POST', '/api', payload, {'Cookie': cookie, 'Origin': 'https://unrelated.example'})[0], 403)
+            bad = dict(payload, data=dict(payload['data'], sql='DROP TABLE records'))
+            self.assertEqual(self.request('POST', '/api', bad, {'Cookie': cookie})[0], 400)
+
+    def test_backup_verification_runs_a_real_job_through_csrf_checked_http(self):
+        cookie, csrf, _ = self.login()
+        admin = self.engine.login({'username': 'administrator', 'password': self.password})
+        def call(method, data):
+            return self.engine.dispatch(dict(method=method, data=data, token=admin['token'], csrf=admin['csrf']))
+        uid = call('accounts.create', {'username': 'verifyhttp', 'name': 'HTTP backup fixture', 'password': secrets.token_urlsafe(24)})['id']
+        sid = call('sites.create', {'domain': 'verify-http.example.test', 'user_id': uid})['id']
+        with self.engine.db() as db:
+            used = {r[0] for r in db.execute('SELECT hosting_slot FROM users WHERE hosting_slot IS NOT NULL')}
+            slot = next(n for n in range(1, 17) if n not in used)
+            db.execute('UPDATE users SET hosting_slot=? WHERE id=?', (slot, uid))
+        bid, content = secrets.token_hex(12), b'HTTP verification fixture'
+        manifest = dict(format=1, site_id=sid, domain='verify-http.example.test', runtime='static', database_name=None, wordpress_version=None, files={'index.html': hashlib.sha256(content).hexdigest()})
+        path = self.engine.backups / (bid + '.tar.gz')
+        with tarfile.open(path, 'w:gz') as archive:
+            for name, data in (('bundle/public/index.html', content), ('bundle/manifest.json', json.dumps(manifest).encode())):
+                item = tarfile.TarInfo(name); item.size = len(data); archive.addfile(item, io.BytesIO(data))
+        path.chmod(0o600)
+        with self.engine.db() as db:
+            db.execute("INSERT INTO backups VALUES(?,?,?,?,?,?,'full')", (bid, uid, sid, 'verify-http.example.test', path.stat().st_size, 1))
+        payload = {'method': 'backups.verify', 'data': {'id': bid}}
+        self.assertEqual(self.request('POST', '/api', payload)[0], 401)
+        self.assertEqual(self.request('POST', '/api', payload, {'Cookie': cookie})[0], 403)
+        self.assertEqual(self.request('POST', '/api', payload, {'Cookie': cookie, 'X-CSRF-Token': csrf, 'Origin': 'https://unrelated.example'})[0], 403)
+        with patch.object(self.engine.hosting, 'enabled', True):
+            status, headers, body = self.request('POST', '/api', payload, {'Cookie': cookie, 'X-CSRF-Token': csrf})
+            self.assertEqual(status, 200); self.assertEqual(headers['Cache-Control'], 'no-store')
+            job = json.loads(body)['job_id']; deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                with self.engine.db() as db:
+                    row = db.execute('SELECT * FROM jobs WHERE id=?', (job,)).fetchone()
+                if row['status'] not in ('queued', 'running'):
+                    break
+                time.sleep(.01)
+        self.assertEqual(row['status'], 'complete'); self.assertIn('Application recovery was not tested.', row['message'])
 
     def test_routing_http_contract_persists_preferences_and_requires_csrf(self):
         cookie,csrf,_=self.login()

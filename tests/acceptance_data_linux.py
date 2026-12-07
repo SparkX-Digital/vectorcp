@@ -109,6 +109,37 @@ try:
     assert inspected['usage']['bytes']>0
     record('Database creation, SQL import, table browser and size reporting use real MariaDB')
 
+    # Candidate structure acceptance: only this marked disposable allocation.
+    # These statements are fixture setup, not SQL supplied through the reader.
+    structure_fixture = ("CREATE TABLE schema_parent(a INT,b INT,PRIMARY KEY(a,b));"
+        "CREATE TABLE schema_child(id INT AUTO_INCREMENT PRIMARY KEY,a INT,b INT,"
+        "status VARCHAR(20) DEFAULT 'NULL',empty_value VARCHAR(20) NOT NULL DEFAULT '',"
+        "long_default VARCHAR(600) DEFAULT '%s',"
+        "CONSTRAINT schema_pair FOREIGN KEY(a,b) REFERENCES schema_parent(a,b) ON DELETE SET NULL ON UPDATE CASCADE,"
+        "KEY schema_status(status(8),b));"
+        "CREATE VIEW schema_view AS SELECT status FROM schema_child;") % ('x'*600)
+    engine.databases.client('01',creds,structure_fixture.encode())
+    try:
+        original_rows=engine.databases.client('01',creds,b'SELECT JSON_ARRAY(id,value) FROM records ORDER BY id;')
+        structure=call('databases.structure',{'site_id':sid,'table':'schema_child'})
+        assert structure['read_only'] and structure['name']==name and structure['kind']=='BASE TABLE'
+        columns={c['name']:c for c in structure['columns']}
+        assert columns['id']['extra']=='auto_increment' and not columns['id']['nullable']
+        assert columns['status']['default']=="'NULL'" and columns['empty_value']['default']=="''"
+        assert columns['long_default']['default_truncated'] and len(columns['long_default']['default'])==512
+        parts=[i for i in structure['indexes'] if i['name']=='schema_status']
+        assert [(i['position'],i['column'],i['prefix']) for i in parts]==[(1,'status',8),(2,'b',None)]
+        keys=structure['foreign_keys']
+        assert [(k['position'],k['column'],k['table'],k['referenced_column']) for k in keys]==[(1,'a','schema_parent','a'),(2,'b','schema_parent','b')]
+        assert all(k['update']=='CASCADE' and k['delete']=='SET NULL' for k in keys)
+        view=call('databases.structure',{'site_id':sid,'table':'schema_view'})
+        assert view['kind']=='VIEW' and view['indexes']==[] and view['foreign_keys']==[]
+        rejected(lambda:call('databases.structure',{'site_id':sid,'table':"schema_child'; DROP TABLE records; --"}))
+        assert engine.databases.client('01',creds,b'SELECT JSON_ARRAY(id,value) FROM records ORDER BY id;')==original_rows
+        record('Read-only structure reports defaults, composite indexes/relationships and views without changing data')
+    finally:
+        engine.databases.client('01',creds,b'DROP VIEW IF EXISTS schema_view; DROP TABLE IF EXISTS schema_child; DROP TABLE IF EXISTS schema_parent;')
+
     additional=call('databases.users.create',{'site_id':sid,'label':'Native reporting','privileges':['SELECT']})
     assert next(u for u in call('databases.users',{'site_id':sid})['users'] if u['username']==additional['username'])['privileges']==['SELECT']
     assert b'original' in engine.databases.client('01',additional,b'SELECT value FROM records;')
@@ -171,8 +202,22 @@ try:
     hosts.write_text('[127.0.0.1]:22222 '+host.with_suffix('.pub').read_text())
     offsite_config.parent.mkdir(mode=0o700,exist_ok=True)
     offsite_config.write_text(json.dumps([{'id':'test-sftp','label':'Disposable SFTP fixture','host':'127.0.0.1','port':22222,'user':'vectorcp-offsite-test','path':str(backups),'key':str(key),'known_hosts':str(hosts)}]));offsite_config.chmod(0o600)
-    manual=complete(call('backups.full',{'site_id':sid}))
+    # Mirror the real agent's private umask for this direct Engine fixture.
+    previous_umask=os.umask(0o077)
+    try:
+        manual=complete(call('backups.full',{'site_id':sid}))
+    finally:
+        os.umask(previous_umask)
     saved=call('backups.list')['backups'][0]
+    archive_before=call('backups.describe',{'id':saved['id']})
+    pid_args=['systemctl','show','--property=MainPID','vectorcp-php@01.service','vectorcp-db@01.service']
+    pids_before=run(pid_args)
+    checked=complete(call('backups.verify',{'id':saved['id']}))
+    assert 'Application recovery was not tested.' in checked['message']
+    assert archive_before==call('backups.describe',{'id':saved['id']})
+    assert run(pid_args)==pids_before
+    assert call('databases.browse',{'site_id':sid,'table':'records'})['rows']==before
+    record('Saved website archive verification checks real files/SQL without replacing data or restarting services')
     complete(call('backups.offsite.send',{'id':saved['id'],'destination':'test-sftp'}))
     remote=call('backups.offsite.list')['copies'][0]
     assert len(list(backups.glob(saved['id']+'-*.tar.gz')))==1

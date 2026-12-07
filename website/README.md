@@ -24,16 +24,17 @@ From the repository root, create the source archive outside the checkout, then
 build into a separate empty output directory:
 
 ```sh
-python3 deploy/package.py --output /tmp/VectorCP-0.4.6-development-source.zip
+python3 deploy/package.py --output /tmp/VectorCP-0.4.9-development-source.zip
 python3 website/build.py --panel-source . \
-  --development-archive /tmp/VectorCP-0.4.6-development-source.zip \
+  --development-archive /tmp/VectorCP-0.4.9-development-source.zip \
   --output /tmp/vectorcp-website
 python3 website/check.py /tmp/vectorcp-website
 node --check /tmp/vectorcp-website/assets/site.js
 ```
 
-The build copies the previously frozen public 0.4.2 and dated 0.4.3 mail
-snapshot and 0.4.4 source from `source-material`, with their original checksums. The panel image
+The build preserves frozen public source artifacts from 0.4.2 through 0.4.8
+under `source-material`, with their original checksums. Candidate builds are for
+local review until their native acceptance and publication gates pass. The panel image
 is a captured development interface. New downloads must have unique names;
 never replace an existing public archive with different bytes.
 

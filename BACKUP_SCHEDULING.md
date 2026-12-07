@@ -5,6 +5,10 @@ copies. Owners and resellers manage websites within their existing account scope
 customers manage their own isolated websites. This remains website recovery,
 not a whole-account or whole-server migration system.
 
+The 0.4.9 candidate adds [saved-archive verification](BACKUP_VERIFICATION.md)
+without replacing the live website. This is an internal integrity check, not a
+restore rehearsal. Its native Linux files/SQL check passed on 7 December 2026.
+
 ## Schedules
 
 In **Backups → Automatic backups**, choose a website, UTC hour, daily/weekly/monthly

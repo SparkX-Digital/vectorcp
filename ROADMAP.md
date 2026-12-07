@@ -1,8 +1,11 @@
 # VectorCP roadmap
 
 VectorCP aims to become a complete open-source hosting control panel for server
-owners, resellers and customers. The current development snapshot is **0.4.7**
-(30 November 2026). The frozen **0.4.2** download remains available. [FEATURES.md](FEATURES.md) is the detailed capability map;
+owners, resellers and customers. The published development snapshot is **0.4.8**
+(30 November 2026). **0.4.9** is a draft candidate updated 7 December 2026, with
+its native gates passed on an isolated AlmaLinux 9.9 guest. It remains unpublished;
+frozen prior downloads remain available.
+[FEATURES.md](FEATURES.md) is the detailed capability map;
 [VERIFICATION.md](VERIFICATION.md) records what has actually been exercised.
 [PRODUCT.md](PRODUCT.md) defines the self-hosted product contract and
 [CAPABILITIES.md](CAPABILITIES.md) lists the individual workflows.
@@ -46,8 +49,10 @@ interrupted-change recovery are implemented; independent-server recovery remains
 The optional Unreleased [mail profile](MAIL_HOSTING.md) provides owner-approved
 local domains, scoped mailboxes and receive-only aliases, SMTP/IMAPS, quotas and access-publication
 recovery, and root-only local message snapshots/additive restore with [UTC schedules](MAIL_BACKUPS.md). Webmail,
-filtering, signing, offsite mail backups and Internet deliverability
-remain open. Package flags alone do not install or activate it.
+filtering, signing and Internet deliverability remain open. Manual encrypted
+SFTP mail copies are implemented; required scheduled copies and owner status
+are a draft candidate with marked native checks passed on 7 December 2026. Independent offsite storage
+and clean-host recovery remain open. Package flags alone do not install or activate it.
 
 Complete when external mail delivery and public DNS behavior are independently
 verified, tenant boundaries hold and backup/restore includes these services.
@@ -58,6 +63,12 @@ Add controlled cron, Git deployment, additional supported application runtimes,
 restricted shell/FTP access and migration paths. Extend the Unreleased daily/weekly/monthly schedules and verified SFTP recovery with
 other remote transports, incremental repositories and
 independent-server disaster recovery.
+The draft table structure reader extends scoped MariaDB browsing with columns,
+indexes and same-database relationships; real MariaDB acceptance passed on the
+marked AlmaLinux 9.9 guest on 7 December 2026.
+Schema editing, additional engines and broader administration remain open.
+The candidate also verifies saved website archive integrity without live-site
+replacement. This does not complete the independent recovery gate.
 
 Complete when every operation enforces role/ownership and resource limits, and
 the documented recovery/migration path succeeds on real test installations.

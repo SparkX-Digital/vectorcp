@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from vectorcp.mail_profile import write
+from vectorcp.mail_profile import create_lookup_directory, write
 from vectorcp.mail_start_check import check
 
 
@@ -17,6 +17,34 @@ class MailProfileTests(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def test_fresh_mail_lookup_is_traversable_under_private_installer_umask(self):
+        for mask in (0, 0o022, 0o077):
+            with self.subTest(umask=mask):
+                directory = self.root / ('mail-' + str(mask))
+                previous = os.umask(mask)
+                try:
+                    with patch('vectorcp.mail_profile.os.chown'):
+                        create_lookup_directory(directory, os.getgid())
+                finally:
+                    os.umask(previous)
+                self.assertTrue(directory.is_dir())
+                self.assertEqual(stat.S_IMODE(directory.stat().st_mode), 0o751)
+
+    def test_lookup_creation_preserves_existing_directories_and_symlink_targets(self):
+        existing = self.root / 'existing'
+        existing.mkdir(mode=0o700)
+        existing.chmod(0o700)
+        marker = existing / 'preserved.txt'
+        marker.write_text('preserved')
+        link = self.root / 'link'
+        link.symlink_to(existing, target_is_directory=True)
+        for target in (existing, link):
+            with self.subTest(target=target.name), patch('vectorcp.mail_profile.os.chown'):
+                with self.assertRaises(FileExistsError):
+                    create_lookup_directory(target, os.getgid())
+                self.assertEqual(stat.S_IMODE(existing.stat().st_mode), 0o700)
+                self.assertEqual(marker.read_text(), 'preserved')
 
     def test_atomic_profile_failure_preserves_previous_configuration(self):
         path = self.root / 'service.conf'

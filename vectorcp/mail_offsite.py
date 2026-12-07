@@ -192,9 +192,11 @@ class MailOffsite:
         self.crypt(encrypted, plain, config, decrypt=True)
         return self.unpack(plain, folder, receipt)
 
-    def send(self, ident, apply=False):
+    def send(self, ident, apply=False, expected=None):
         snapshot = self.snapshot(ident)
         config, destination = self.config()
+        if expected is not None and any(expected.get(key) != config[key] for key in ('destination', 'binding', 'recipient')):
+            raise Fault('The scheduled mail destination or encryption recipient changed; no encrypted copy was sent. Local snapshots were preserved.')
         rows = self.load()
         manifest_sha = self.manifest_sha(self.r.root, ident)
         if any(d['snapshot'] == ident and d['binding'] == config['binding'] and d['recipient'] == config['recipient'] for d in rows):

@@ -10,6 +10,60 @@ checksums, versioning and publication rules.
 Future changes will be recorded here after implementation and verification.
 Planned capabilities remain in the roadmap.
 
+## 0.4.9 — 7 December 2026 · Draft development candidate
+
+### Added
+
+- Scoped background verification of saved full website archives, with a
+  confirmation and recent-check history. Streaming checks cover private source
+  identity, gzip/tar framing, allocation, file inventory and file/SQL hashes.
+  No extraction, PHP pause, SQL execution or live-site replacement is performed.
+  Results describe the checked attempt, without claiming application recovery.
+- Read-only table structure dialog for scoped MariaDB administration: column
+  metadata, ordered index parts and same-database foreign-key relationships.
+  Bounded results, explicit field truncation and late-response guards preserve
+  usable displays without exposing an arbitrary SQL endpoint.
+- Read-only owner view of mail backup schedules in the email workspace: UTC due
+  times, paused schedules, last results, snapshot IDs and recorded encrypted-copy
+  receipts. Failed status reads leave mailbox controls available; customer and
+  reseller sessions cannot access the private schedule monitor.
+- Authenticated owner-only status endpoint with an explicit metadata allowlist.
+  It exposes no private errors, encryption settings or paths, reads no message
+  files and does not run, configure, recover or replay backups.
+- Opt-in required encrypted copies for root-only mail schedules. Each attempt
+  keeps its new verified local snapshot and succeeds only after a verified private
+  SFTP receipt. Destination/recipient pins are checked before maintenance and send.
+- Keep-all storage enforced for required copies. Transfer, verification and
+  capacity failures preserve old and new snapshots; no remote deletion is added.
+- Private version-2 policy metadata, preventing older runtimes from silently
+  treating an encrypted policy as local-only. Legacy local-only schedules remain
+  compatible without optional encryption tools. Interrupted sends are not replayed.
+- A prepared native scheduling extension for the marked disposable guest, covering
+  the actual hardened service, pinned-host-key refusal, drift and acknowledgement.
+
+### Fixed
+
+- Fresh optional mail installation now gives its lookup directory the required
+  traversal permissions even when root uses a restrictive `077` umask. This
+  prevents temporary mailbox authentication failures while preserving private
+  lookup-file permissions and refusing existing directories or symlink targets.
+
+### Development limits
+
+- **Draft only: native hardened-service acceptance is pending.** This candidate
+  is not merged, published as a website download or deployed. Local checks use real age
+  with a private filesystem SFTP stand-in; they do not prove native networking.
+- Real MariaDB acceptance of the new structure reader is also pending. A marked
+  disposable-guest fixture is prepared for defaults, composite keys and views;
+  it has not been executed for this candidate.
+- The saved-archive verification Linux group is also prepared but unexecuted.
+  Internal checksums do not prove origin, independent storage or application
+  recovery; the new history does not certify an archive's current condition.
+- Required copies keep all local snapshots and receipts within the existing
+  capacity limits. Remote-aware retention, alerts, customer scheduling and
+  clean-host/cross-server reconstruction remain open. No upgrade activates a
+  timer, mail, optional tools, configuration, listeners or routing changes.
+
 ## 0.4.8 — 30 November 2026 · Development snapshot
 
 ### Added
