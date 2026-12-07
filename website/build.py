@@ -34,7 +34,7 @@ if not snapshot_date:
     parser.error('The current source version needs a dated changelog entry.')
 CANDIDATE = 'candidate' in snapshot_date[2].lower()
 SNAPSHOT_LABEL = 'Draft development candidate' if CANDIDATE else 'Unreleased development snapshot'
-SNAPSHOT_DESCRIPTION = ('This draft candidate has not passed native hardened-service acceptance. It is not merged, deployed or published on the public website. Inspect the verification notes; use a disposable test server only.' if CANDIDATE else 'Native AlmaLinux 9 x86-64 installation, hosting, upgrade and rollback checks have passed. This is an unreleased integration snapshot from merged source, not a new stable release. Wider production acceptance remains pending.')
+SNAPSHOT_DESCRIPTION = ('Native archive, database structure and hardened mail scheduling checks passed on an isolated AlmaLinux 9.9 guest. This draft candidate is not merged, deployed or published on the public website. Inspect the verification limits; use a disposable test server only.' if CANDIDATE else 'Native AlmaLinux 9 x86-64 installation, hosting, upgrade and rollback checks have passed. This is an unreleased integration snapshot from merged source, not a new stable release. Wider production acceptance remains pending.')
 DATE_LABEL=snapshot_date[1]
 DATE_ISO=datetime.datetime.strptime(DATE_LABEL,'%d %B %Y').date().isoformat()
 if not (SOURCE/'README.md').is_file():

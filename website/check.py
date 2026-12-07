@@ -75,7 +75,7 @@ def check(root):
     history = (root / 'changelog/index.html').read_text()
     download = (root / 'download/index.html').read_text()
     if 'Draft development candidate' in download:
-        assert 'has not passed native hardened-service acceptance' in download
+        assert 'not merged, deployed or published' in download
         assert 'from merged source' not in download
     assert '0.4.5' in history and '<time datetime="2026-11-25">' in history
     assert '0.4.4' in history and '<time datetime="2026-11-24">' in history
