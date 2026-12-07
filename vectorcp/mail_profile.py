@@ -61,6 +61,14 @@ def sync(path):
         os.close(fd)
 
 
+def create_lookup_directory(directory, group):
+    # Explicit modes survive a root caller's restrictive umask. Auth workers
+    # need directory traversal; lookup files remain root-owned and group-read.
+    directory.mkdir(mode=0o700)
+    os.chown(directory, 0, group)
+    directory.chmod(0o751)
+
+
 def mount_image(path, size, target, backup=None):
     if path.exists() or os.path.ismount(target):
         raise Fault('A mail image or mount already exists. Inspect the previous installation first.')
@@ -371,9 +379,8 @@ def install(args):
         for folder, name in (('/etc/postfix', 'etc-postfix'), ('/etc/dovecot', 'etc-dovecot'), ('/var/spool/postfix', 'queue')):
             run(['/usr/bin/cp', '-a', folder, str(backup / name)])
         CONFIG.mkdir(parents=True, mode=0o700)
-        BASE.mkdir(mode=0o751)
         lookup_gid = grp.getgrnam('postfix').gr_gid
-        os.chown(BASE, 0, lookup_gid)
+        create_lookup_directory(BASE, lookup_gid)
         run(['/usr/sbin/useradd', '--system', '--no-create-home', '--home-dir', str(BASE / 'store'), '--shell', '/sbin/nologin', 'vectorcp-vmail'])
         vmail = pwd.getpwnam('vectorcp-vmail')
         mount_image(STATE / 'disks/mail-store.img', args.storage_mb, BASE / 'store')
