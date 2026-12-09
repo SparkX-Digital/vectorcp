@@ -168,7 +168,7 @@ def main():
         assert not (root / 'assets/new.txt').exists()
         php()
         passed('Full website restore still replaces files and SQL and serves PHP afterwards')
-        report = {'version': '0.4.10', 'date': '2026-12-07', 'checks': checks,
+        report = {'version': '0.4.10', 'date': time.strftime('%Y-%m-%d', time.gmtime()), 'checks': checks,
                   'selinux': run(['getenforce']).decode().strip(), 'synthetic_domain': domain,
                   'limits': ['No independent-server, offsite, whole-account or whole-server recovery tested',
                              'Interrupted file recovery needs manual administrator inspection']}
