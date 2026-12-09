@@ -377,13 +377,17 @@ php_admin_value[disable_functions] = exec,passthru,shell_exec,system,proc_open,p
 
     @contextlib.contextmanager
     def paused(self, slot):
-        was_active = subprocess.run(['/usr/bin/systemctl', 'is-active', '--quiet', 'vectorcp-php@' + slot], check=False).returncode == 0
+        status = subprocess.run(['/usr/bin/systemctl', 'is-active', '--quiet', 'vectorcp-php@' + slot], check=False).returncode
+        if status not in (0, 3):
+            raise Fault('Cannot determine the customer PHP state. Recovery was not started.', 503)
+        was_active = status == 0
         if was_active:
             command(['/usr/bin/systemctl', 'stop', 'vectorcp-php@' + slot])
+        maintenance = {'resume': True}
         try:
-            yield
+            yield maintenance
         finally:
-            if was_active:
+            if was_active and maintenance['resume']:
                 # These are deliberate maintenance stops, not a crash loop.
                 # Repeated short jobs must not exhaust systemd's start counter.
                 command(['/usr/bin/systemctl', 'reset-failed', 'vectorcp-php@' + slot])
@@ -488,16 +492,24 @@ php_admin_value[disable_functions] = exec,passthru,shell_exec,system,proc_open,p
             raise
 
     def restore(self, site, owner, backup_id):
+        from .backup_verification import verify
+        from .filetools import exchange_directories
+        from .file_recovery import sync_tree, sync_directory
+        verify(self.engine, site, owner, backup_id)
         slot = self.slot(owner)
         with self.engine.db() as db:
             row = db.execute("SELECT * FROM backups WHERE id=? AND site_id=? AND kind='full'", (backup_id, site['id'])).fetchone()
         if not row:
             raise Fault('Choose a full backup belonging to this website.', 404)
         root = self.engine.site_root(site)
-        stage = root.parent / ('restore-' + secrets.token_hex(8))
-        old = root.parent / ('rollback-' + secrets.token_hex(8))
+        if any(root.parent.glob('.vectorcp-restore-*')) or any(root.parent.glob('.vectorcp-recovery-*')):
+            raise Fault('A previous recovery needs administrator inspection before another can start.', 409)
+        bundle = root.parent / ('.vectorcp-restore-' + secrets.token_hex(12))
+        bundle.mkdir(mode=0o700)
+        stage = bundle / 'public'
         stage.mkdir(mode=0o700)
         switched = False
+        preserve = False
         before_sql = None
         try:
             with tarfile.open(str(self.engine.backups / (backup_id + '.tar.gz')), 'r:gz') as archive:
@@ -545,24 +557,55 @@ php_admin_value[disable_functions] = exec,passthru,shell_exec,system,proc_open,p
                     sql = archive.extractfile(member).read()
                     if hashlib.sha256(sql).hexdigest() != manifest.get('database_sha256'):
                         raise Fault('Backup database integrity verification failed.')
-            with self.paused(slot):
+            with self.paused(slot) as maintenance:
                 self.own_tree(slot, stage)
                 command(['/usr/sbin/restorecon', '-R', str(stage)])
-                if sql is not None:
-                    before_sql = self.dump_database(slot, site['database_name'])
-                    self.replace_database(slot, site['database_name'], sql)
-                os.replace(root, old)
-                os.replace(stage, root)
-                switched = True
-                self.engine.publish_config(dict(site, runtime=manifest['runtime']), site['status'])
-                shutil.rmtree(old)
-            return {'runtime': manifest['runtime'], 'wordpress_version': manifest.get('wordpress_version')}
-        except Exception:
-            if switched:
-                shutil.rmtree(root, ignore_errors=True)
-                os.replace(old, root)
-            if before_sql is not None:
-                self.replace_database(slot, site['database_name'], before_sql)
-            raise
+                sync_tree(stage)
+                try:
+                    if sql is not None:
+                        snapshot = self.dump_database(slot, site['database_name'])
+                        with open(bundle / 'database-before.sql', 'xb') as saved:
+                            os.chmod(bundle / 'database-before.sql', 0o600)
+                            saved.write(snapshot)
+                            saved.flush()
+                            os.fsync(saved.fileno())
+                        sync_directory(bundle)
+                        before_sql = snapshot
+                        preserve = True
+                        self.replace_database(slot, site['database_name'], sql)
+                    exchange_directories(root, stage)
+                    switched = True
+                    preserve = True
+                    sync_directory(root.parent)
+                    sync_directory(bundle)
+                    self.engine.publish_config(dict(site, runtime=manifest['runtime']), site['status'])
+                except Exception:
+                    # Roll back while PHP is still stopped. Never delete either
+                    # complete tree to make room for a rename.
+                    try:
+                        if switched:
+                            exchange_directories(root, stage)
+                            switched = False
+                            sync_directory(root.parent)
+                            sync_directory(bundle)
+                        if before_sql is not None:
+                            self.replace_database(slot, site['database_name'], before_sql)
+                    except Exception as rollback_error:
+                        preserve = True
+                        if maintenance is not None:
+                            maintenance['resume'] = False
+                        raise Fault('Restore rollback needs administrator attention. PHP was left stopped; private files and the SQL snapshot were retained.', 503) from rollback_error
+                    preserve = False
+                    raise
+            # Cleanup is outside the transaction: a partial cleanup failure must
+            # never replace the working website with a partly deleted old copy.
+            preserve = False
+            message = 'Completed successfully.'
+            try:
+                shutil.rmtree(bundle)
+            except OSError:
+                message += ' Private working-copy cleanup needs administrator attention.'
+            return {'runtime': manifest['runtime'], 'wordpress_version': manifest.get('wordpress_version'), 'message': message}
         finally:
-            shutil.rmtree(stage, ignore_errors=True)
+            if not preserve:
+                shutil.rmtree(bundle, ignore_errors=True)

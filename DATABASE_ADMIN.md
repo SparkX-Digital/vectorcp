@@ -10,7 +10,7 @@ These tools do not provide a server-wide SQL console or a separate admin login.
 - Browse 25 rows at a time, up to 64 columns, 512 bytes per displayed cell and an
   offset of 10,000. NULL remains distinguishable. Display is read-only, escapes
   HTML, and replaces invalid UTF-8. Concurrent application writes can change row order.
-- **0.4.9 draft candidate:** choose **Structure** beside a table to inspect column
+- **Included in 0.4.10:** choose **Structure** beside a table to inspect column
   types, nullability, native defaults, extra attributes and collations; ordered
   index parts, uniqueness and prefixes; and foreign-key parts with update/delete
   rules inside this database. Views expose column metadata, without their SQL
@@ -26,7 +26,7 @@ These tools do not provide a server-wide SQL console or a separate admin login.
   references, comments, view bodies, triggers and check expressions are omitted.
   The dialog discards late responses after it closes or the workspace changes.
   **Real MariaDB acceptance passed on the marked AlmaLinux 9.9 guest on
-  7 December 2026; the candidate is not a deployed release.**
+  7 December 2026; the verified reader is included in 0.4.10.**
 - Create up to eight additional local users per website with generated logins,
   a descriptive label and individually selected database permissions. There are
   no global, FILE, SUPER, user-management or grant-option privileges. Existing

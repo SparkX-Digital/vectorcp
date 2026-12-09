@@ -16,6 +16,10 @@ function backupVerificationPanel(){
   return `<section class="panel"><div class="panel-head"><h2>Recent backup checks</h2></div><p class="note-line">Checks inspect the saved archive without replacing website files or importing SQL. Results describe that attempt; they do not prove the copy is unchanged now or that an application can recover. Only checks within the latest 30 background jobs are shown.</p>`+
     (checks.length?`<div class="table-wrap"><table><thead><tr><th>Website</th><th>Last updated</th><th>Status</th><th>Result</th></tr></thead><tbody>${checks.map(j=>`<tr><td>${e(state.sites.find(s=>s.id===j.site_id)?.domain||'Website unavailable')}</td><td>${e(date(j.updated))}</td><td>${statusPill(j.status)}</td><td class="backup-check-result">${e(j.message)}</td></tr>`).join('')}</tbody></table></div>`:empty('No recent backup checks.','Choose Verify on a full saved copy to inspect its files and SQL checksums.','','backups'))+'</section>';
 }
+function backupRecoveryPanel(){
+  const jobs=(state.jobs||[]).filter(j=>j.action==='backups.files.restore');
+  return `<section class="panel"><div class="panel-head"><h2>Recent file recoveries</h2></div><p class="note-line">Recovery keeps files added after the backup. SQL and website settings stay unchanged. Only recoveries within the latest 30 background jobs are shown.</p>`+(jobs.length?`<div class="table-wrap"><table><thead><tr><th>Website</th><th>Updated</th><th>Status</th><th>Result</th></tr></thead><tbody>${jobs.map(j=>`<tr><td>${e(state.sites.find(s=>s.id===j.site_id)?.domain||'Website unavailable')}</td><td>${e(date(j.updated))}</td><td>${statusPill(j.status)}</td><td class="backup-check-result">${e(j.message)}</td></tr>`).join('')}</tbody></table></div>`:empty('No recent file recoveries.','Choose Recover files on a full saved copy to recover a file, folder or all website files.','','backups'))+'</section>';
+}
 function databaseGrantFields(selected=[]){
   return '<fieldset class="data-permissions"><legend>Database permissions</legend>'+state.databaseInfo.privileges.map(p=>`<label><input type="checkbox" name="privileges" value="${e(p)}" ${selected.includes(p)?'checked':''}>${e(p)}</label>`).join('')+'</fieldset>';
 }
@@ -53,6 +57,12 @@ function databaseSecret(result){
   showModal('Save these connection details','This password is shown once. Store it privately before closing.','close-details',`<dl class="data-secret"><dt>Database</dt><dd>${e(result.name)}</dd><dt>Username</dt><dd>${e(result.username)}</dd><dt>Password</dt><dd class="mono">${e(result.password)}</dd><dt>Socket</dt><dd class="mono">${e(result.socket)}</dd></dl>`,'I have saved it');
 }
 async function dataToolAction(action,button){
+  if(action==='recover-backup-files'){
+    const backup=state.backups.find(b=>b.id===button.dataset.id&&b.kind==='full');
+    if(!backup)throw new Error('Choose a full saved copy from the current backup list.');
+    showModal('Recover website files','Verify the complete archive, then recover the selected files. Customer PHP pauses while the replacement is prepared. SQL, certificates and website settings stay unchanged.','recover-backup-files',`<input type="hidden" name="id" value="${e(backup.id)}"><p><strong>${e(backup.domain)}</strong> · ${e(date(backup.created))}</p><label class="field">File or folder<input name="path" maxlength="512" placeholder="For example, wp-content/uploads"><small>Relative to the website root. Leave empty to recover all website files, including hidden files.</small></label><label class="field">Recovery location<select name="mode"><option value="new-folder">New folder — compare before replacing</option><option value="in-place">Original location — replace matching files</option></select><small>Newer files are kept in both modes. A new folder keeps the original path inside it.</small></label><p class="small muted">Keep a current backup first. Recovery requires a temporary second copy and refuses links, special files, type conflicts or insufficient storage. An interrupted operation needs administrator inspection.</p>`,'Start file recovery');return true;
+  }
+
   if(action==='verify-backup'){
     const backup=state.backups.find(b=>b.id===button.dataset.id&&b.kind==='full');
     if(!backup)throw new Error('Choose a full saved copy from the current backup list.');
@@ -101,6 +111,10 @@ async function dataToolAction(action,button){
   return false;
 }
 async function dataToolSubmit(kind,form,data){
+  if(kind==='recover-backup-files'){
+    await api('backups.files.restore',{id:data.id,path:data.path,mode:data.mode});closeModal();await loadPage('backups');notify('File recovery started. Follow its result in Recent file recoveries.');return true;
+  }
+
   if(kind==='verify-backup'){
     await api('backups.verify',{id:data.id});closeModal();await loadPage('backups');notify('Backup check started. See Recent backup checks for its result.');return true;
   }

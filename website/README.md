@@ -24,13 +24,16 @@ From the repository root, create the source archive outside the checkout, then
 build into a separate empty output directory:
 
 ```sh
-python3 deploy/package.py --output /tmp/VectorCP-0.4.9-development-source.zip
+python3 deploy/package.py --output /tmp/VectorCP-0.4.10-development-source.zip
 python3 website/build.py --panel-source . \
-  --development-archive /tmp/VectorCP-0.4.9-development-source.zip \
+  --development-archive /tmp/VectorCP-0.4.10-development-source.zip \
   --output /tmp/vectorcp-website
 python3 website/check.py /tmp/vectorcp-website
 node --check /tmp/vectorcp-website/assets/site.js
 ```
+
+For a snapshot published from a reviewed branch, pass `--source-ref` with its
+commit ID so each guide links to the exact published source. The default is `main`.
 
 The build preserves frozen public source artifacts from 0.4.2 through 0.4.8
 under `source-material`, with their original checksums. Candidate builds are for

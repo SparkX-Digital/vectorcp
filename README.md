@@ -2,9 +2,15 @@
 
 **An open-source hosting control panel for server owners, resellers and customers.**
 
+The **0.4.10 development snapshot** adds [selected file and folder recovery](FILE_RECOVERY.md)
+and safer full-restore publication. It includes the tested 0.4.9 archive, database
+and mail scheduling work. This is a development release with documented limits. See [CHANGELOG.md](CHANGELOG.md) and
+[VERIFICATION.md](VERIFICATION.md) for dated evidence and limits.
+
+
 VectorCP is free, independently written software under the MIT license. Install
 it on your own server to manage websites, or use it to run a hosting business
-with owner, reseller and customer workspaces. Version 0.4.8 is the latest published development
+with owner, reseller and customer workspaces. Version 0.4.10 is the latest published development
 release. [Feature coverage](FEATURES.md) states the available tools and limits;
 the [product specification](PRODUCT.md) defines the wider scope being built.
 
@@ -17,10 +23,10 @@ The published development source includes session management, authenticator and
 recovery codes, password controls, scoped account changes, recursive file
 operations, trash, permissions and ZIP archives. See the
 [account/security guide](ACCOUNT_SECURITY.md) and [file-manager guide](FILE_MANAGER.md).
-The current **0.4.9 draft candidate**, updated 7 December 2026, adds saved-archive
+The earlier **0.4.9 draft candidate**, updated 7 December 2026, adds saved-archive
 verification, a read-only database structure view, required encrypted mail
 schedules and an owner schedule monitor. Native checks pass on an isolated
-AlmaLinux 9.9 guest; this candidate is not a published release. Its fresh-mail
+AlmaLinux 9.9 guest; its changes are included in 0.4.10. Its fresh-mail
 installer also handles a restrictive root umask. See the [changelog](CHANGELOG.md).
 
 The development source also includes [website routing](WEBSITE_ROUTING.md):

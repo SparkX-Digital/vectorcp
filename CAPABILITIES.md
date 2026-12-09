@@ -1,6 +1,6 @@
 # VectorCP capability catalog
 
-Updated 7 December 2026. This catalog defines the intended scope for a free,
+Updated 9 December 2026. This catalog defines the intended scope for a free,
 self-hosted hosting panel. It consolidates customer tools, reseller operations
 and server administration into original product requirements. It is not a
 claim that every tool is implemented.
@@ -12,19 +12,26 @@ asserts an independent security audit or production acceptance. The 0.4.x
 installation-layout validation remains separate from earlier service evidence.
 
 Statuses describe the current development source. Account, security and file
-workflows are included in the published 0.4.8 development snapshot; see
+workflows are included in the published 0.4.10 development snapshot; see
 [CHANGELOG.md](CHANGELOG.md), [ACCOUNT_SECURITY.md](ACCOUNT_SECURITY.md) and
 [FILE_MANAGER.md](FILE_MANAGER.md) for implementation limits and evidence.
 
 Unreleased database and recovery workflows are described in
 [DATABASE_ADMIN.md](DATABASE_ADMIN.md) and [BACKUP_SCHEDULING.md](BACKUP_SCHEDULING.md).
 SQL import/export is bounded; the browser is read-only. A table structure reader
-(columns, index parts and same-database relationships) is a 0.4.9 draft candidate
+(columns, index parts and same-database relationships) was introduced in the 0.4.9 draft and is included in 0.4.10,
 verified against real MariaDB on the marked guest; VCP-0805 remains Partial. SFTP is the only remote
 transport implemented. Daily, weekly and monthly retention are implemented; configurable staging remains pending.
-Saved full website archive verification is also a 0.4.9 candidate, with its
+Saved full website archive verification is included in 0.4.10, with its
 marked Linux acceptance passed on 7 December 2026. Internal file/SQL checks do not prove application or
 independent-server recovery; no catalog status is promoted by this addition.
+
+Selected website file/folder recovery is included in **0.4.10**. It supports
+in-place merge and a new comparison folder, keeps newer files and leaves SQL and
+website settings unchanged. Real isolated PHP/private SQL checks pass on the
+marked Linux guest. See [FILE_RECOVERY.md](FILE_RECOVERY.md) for storage limits and
+manual interruption handling. Broader component and whole-account recovery remain
+Partial; this addition completes only VCP-0714 within those documented bounds.
 
 The optional Unreleased public authoritative profile and its limits are described
 in [PUBLIC_DNS.md](PUBLIC_DNS.md). Managed zone deletion, snapshots and consistency
@@ -44,7 +51,7 @@ owner-only local [mail schedules](MAIL_BACKUPS.md) select up to eight existing
 mailboxes with opt-in lineage-scoped count retention. Broader account/component
 schedules and independent offsite recovery remain open. Root-only manual
 [encrypted SFTP copies](MAIL_OFFSITE.md) verify existing snapshots and private receipts.
-The 0.4.9 candidate adds opt-in required scheduled copies with keep-all local
+The 0.4.10 snapshot includes opt-in required scheduled copies with keep-all local
 storage and a read-only owner status view; native hardened-service/SFTP checks
 passed on 7 December 2026. Catalog counts stay unchanged.
 Loopback native acceptance does not establish Internet delivery.
@@ -210,7 +217,7 @@ preference, suspension precedence, failure recovery and acceptance scope.
 | VCP-0711 | FTP/FTPS accounts and client configuration | Planned |
 | VCP-0712 | Restricted SFTP and SSH keys | Planned |
 | VCP-0713 | WebDAV storage access | Planned |
-| VCP-0714 | File and directory recovery from backups | Planned |
+| VCP-0714 | File and directory recovery from backups | Available |
 
 ## Databases
 

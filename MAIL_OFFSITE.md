@@ -8,11 +8,10 @@ Fetching verifies the same checks before publishing a missing local snapshot.
 It never restores messages into a live mailbox by itself.
 
 Manual sends remain separate from local retention: local-only schedules do **not**
-wait for a manual upload. The **0.4.9 draft candidate** adds opt-in
+wait for a manual upload. The **0.4.10 development snapshot** includes opt-in
 [required scheduled encrypted copies](MAIL_BACKUPS.md#required-encrypted-copies-draft-candidate),
 with `--keep 0` enforced. Native hardened-service/SFTP checks passed on the marked
-AlmaLinux 9.9 guest on 7 December 2026; this candidate is not published as a
-website download or deployed. Remote discovery/deletion, remote-aware
+AlmaLinux 9.9 guest on 7 December 2026. Remote discovery/deletion, remote-aware
 retention and clean-host reconstruction remain open. An ordinary upgrade does not install encryption tools,
 configure a destination, enable native mail or change routing.
 

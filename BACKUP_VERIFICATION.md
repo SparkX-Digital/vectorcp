@@ -1,7 +1,7 @@
 # Verify a saved website backup
 
-**0.4.9 draft candidate, updated 7 December 2026. Native acceptance passed on
-the marked AlmaLinux 9.9 guest; this is not a deployed or published release.**
+**Included in the 0.4.10 development snapshot, published 9 December 2026.
+Native acceptance passed on the marked AlmaLinux 9.9 guest on 7 December.**
 
 In **Backups → Saved copies**, choose **Verify** on a full website copy, review
 the confirmation and start the check. Follow **Recent backup checks** for its

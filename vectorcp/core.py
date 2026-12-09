@@ -323,7 +323,7 @@ class Engine:
         from .transfers import OPERATIONS as transfer_operations, READ_ONLY as transfer_reads
         from .mail import OPERATIONS as mail_operations, READ_ONLY as mail_reads
         allowed = {"overview", "accounts.list", "accounts.create", "accounts.active", "sites.list", "sites.create", "sites.active",
-                   "files.list", "files.read", "files.write", "files.mkdir", "backups.list", "backups.create", "backups.download", "audit", "logout", "hosting.enable", "hosting.php", "hosting.wordpress", "hosting.tls", "databases.create", "databases.list", "databases.credentials", "jobs.list", "backups.full", "backups.restore", "backups.verify", "backups.delete", "backups.describe", "backups.chunk", "plans.list", "plans.create", "plans.active", "plans.assign", "dns.list", "dns.create", "dns.save", "dns.delete", "dns.export", "dns.verify"}
+                   "files.list", "files.read", "files.write", "files.mkdir", "backups.list", "backups.create", "backups.download", "audit", "logout", "hosting.enable", "hosting.php", "hosting.wordpress", "hosting.tls", "databases.create", "databases.list", "databases.credentials", "jobs.list", "backups.full", "backups.restore", "backups.verify", "backups.files.restore", "backups.delete", "backups.describe", "backups.chunk", "plans.list", "plans.create", "plans.active", "plans.assign", "dns.list", "dns.create", "dns.save", "dns.delete", "dns.export", "dns.verify"}
         allowed |= file_operations | security_operations | routing_operations | {'accounts.inspect', 'accounts.update', 'accounts.bulk'}
         allowed |= database_operations | policy_operations
         allowed |= offsite_operations
@@ -376,7 +376,7 @@ class Engine:
                 clause, args = scope(actor, 's.user_id')
                 where = 'AND ' + clause if clause else ''
                 return {'databases': [dict(r) for r in db.execute("SELECT s.id AS site_id,s.domain,s.database_name,u.username FROM sites s JOIN users u ON u.id=s.user_id WHERE s.database_name IS NOT NULL " + where + ' ORDER BY s.domain', args)]}
-            if method in ('hosting.enable', 'hosting.php', 'hosting.wordpress', 'hosting.tls', 'databases.create', 'backups.full', 'backups.restore', 'backups.verify'):
+            if method in ('hosting.enable', 'hosting.php', 'hosting.wordpress', 'hosting.tls', 'databases.create', 'backups.full', 'backups.restore', 'backups.verify', 'backups.files.restore'):
                 return self.hosting_job(db, actor, method, data)
             if method == "logout":
                 db.execute("DELETE FROM sessions WHERE token=?", (digest(request["token"]),))
@@ -851,11 +851,16 @@ class Engine:
                 db.execute('UPDATE users SET storage_mb=? WHERE id=?', (requested, owner['id']))
             data = {'storage_mb': requested}
         else:
-            if action in ('backups.restore', 'backups.verify'):
+            if action in ('backups.restore', 'backups.verify', 'backups.files.restore'):
+                if action == 'backups.files.restore':
+                    from .file_recovery import selection
+                    if set(data) != {'id', 'path', 'mode'} or data.get('mode') not in ('in-place', 'new-folder'):
+                        raise Fault('Choose a saved copy, relative path and recovery mode.')
+                    selection(data['path'])
                 if action == 'backups.verify' and set(data) != {'id'}:
                     raise Fault('Backup verification accepts only a saved copy ID.')
                 backup_id = text(data.get('id'), 'backup', 32)
-                if action == 'backups.verify' and not re.fullmatch(r'[0-9a-f]{24}', backup_id):
+                if action in ('backups.verify', 'backups.files.restore') and not re.fullmatch(r'[0-9a-f]{24}', backup_id):
                     raise Fault('Choose a valid full backup ID.')
                 row = db.execute("SELECT * FROM backups WHERE id=? AND kind='full'", (backup_id,)).fetchone()
                 if not row:
@@ -945,9 +950,13 @@ class Engine:
                     checked = verify(self, site, owner, data['id'])
                     message = ('Verified archive %s: %d files (%d bytes), SQL %d bytes. SHA-256 %s. Application recovery was not tested.'
                                % (checked['id'], checked['files'], checked['file_bytes'], checked['sql_bytes'], checked['sha256']))
+                elif action == 'backups.files.restore':
+                    from .file_recovery import recover
+                    result = recover(self.hosting, site, owner, data['id'], data['path'], data['mode'])
+                    message = result['message']
                 elif action == 'backups.restore':
-                    with self.hosting.paused(self.hosting.slot(owner)):
-                        result = self.hosting.restore(site, owner, data['id'])
+                    result = self.hosting.restore(site, owner, data['id'])
+                    message = result.get('message', message)
                 if site:
                     allowed = {'runtime', 'tls', 'wordpress_version', 'database_name'}
                     with self.db() as db:

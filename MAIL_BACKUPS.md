@@ -1,6 +1,6 @@
 # Scheduled mail snapshots
 
-Development source **0.4.9 is a draft candidate**, with native hardened-service/SFTP
+Development snapshot **0.4.10 includes the tested 0.4.9 work**, with native hardened-service/SFTP
 checks passed on the marked AlmaLinux 9.9 guest on 7 December 2026. It adds optional
 required encrypted SFTP copies to root-only daily,
 weekly and monthly UTC schedules for the optional managed native mail profile.
@@ -166,9 +166,9 @@ recovery, profile changes and schedule commands refuse overlapping mutations.
 
 ## Required encrypted copies (draft candidate)
 
-This section describes the **0.4.9 candidate**. Its native hardened-service/SFTP
-gate passed on 7 December 2026; it remains unpublished. Keep the existing runtime
-until a reviewed release and upgrade are available. Ordinary upgrades do not
+This section describes the required-copy workflow introduced in the **0.4.9 draft**
+and included in **0.4.10**. Its native hardened-service/SFTP gate passed on
+7 December 2026. Ordinary upgrades do not
 activate the timer, install optional tools or configure storage.
 
 First prepare the optional age tools, root-private recovery identity, pinned SFTP
