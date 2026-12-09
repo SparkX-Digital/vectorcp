@@ -1,9 +1,10 @@
-# Draft candidate 0.4.10 — 9 December 2026
+# Development snapshot 0.4.10 — 9 December 2026
 
 The catalog is **253 workflows: 54 Available, 32 Partial and 167 Planned**.
 Selected website file/folder recovery (VCP-0714) now has a bounded backend and
 customer interface. Broader account/component recovery remains Partial.
-This is a draft candidate, separate from the live/public 0.4.8 snapshot.
+The tested 0.4.9 and 0.4.10 work is published together in the 0.4.10 development
+snapshot. Earlier evidence below retains its original version and test dates.
 
 - **355 local Python checks and 32 JavaScript checks pass** on 9 December.
   They cover scoped jobs, archive corruption, hidden
@@ -25,8 +26,8 @@ This is a draft candidate, separate from the live/public 0.4.8 snapshot.
   on 9 December. The Python checks run in two isolated groups of 178 and 177.
   All **44 installed runtime files** match the final reviewed source after an
   ordinary upgrade; the seven native service groups also pass after that upgrade.
-- The candidate website passes its structural and link checks: **43 pages,
-  2,996 internal links and 28 searchable guides**. The recovery guide has no
+- The 0.4.10 website passes its structural and link checks: **43 pages,
+  2,998 internal links and 28 searchable guides**. The recovery guide has no
   document overflow or broken images at 320, 390, 768 and 1280 CSS pixels.
   The public 0.4.8 download remains unchanged.
 
@@ -40,8 +41,8 @@ An unknown PHP service state fails closed. Cleanup cannot roll back to partly
 removed old files. A full restore privately saves and syncs pre-import SQL before
 replacing it. After interruption, retained working copies require administrator
 inspection; automatic crash replay is not implemented. No independent-server,
-offsite, whole-account or whole-server disaster recovery is proved. Source review,
-merge, release publication and deployment remain separate gates.
+offsite, whole-account or whole-server disaster recovery is proved. Publication does not establish broader production readiness or an independent
+security audit; those remain separate gates.
 
 See [FILE_RECOVERY.md](FILE_RECOVERY.md) for limits and operator handling. Earlier
 version evidence follows unchanged.
@@ -53,7 +54,8 @@ version evidence follows unchanged.
 The catalog remains **253 workflows: 53 Available, 32 Partial and 168 Planned**.
 Required encrypted copies for selected owner mail schedules, the read-only owner
 monitor, database structure and saved website archive verification are implemented.
-This candidate remains **unmerged, undeployed and unpublished as a website download**.
+This section records the earlier draft evidence. Its tested changes are included
+in the published 0.4.10 development snapshot.
 Older evidence below belongs to its corresponding immutable snapshot.
 
 - **333 local Python unit/HTTP checks pass**, including two fresh-mail permission

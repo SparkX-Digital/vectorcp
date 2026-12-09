@@ -10,7 +10,7 @@ checksums, versioning and publication rules.
 Future changes will be recorded here after implementation and verification.
 Planned capabilities remain in the roadmap.
 
-## 0.4.10 — 9 December 2026 · Draft development candidate
+## 0.4.10 — 9 December 2026 · Development snapshot
 
 ### Added
 
@@ -35,7 +35,8 @@ Planned capabilities remain in the roadmap.
   Interrupted operations retain private working copies for administrator inspection;
   automatic crash recovery and whole-server recovery remain pending.
 
-This candidate is not a stable release or a production deployment. See
+This published development snapshot includes the previously tested 0.4.9 work.
+It is not a stable production release. See
 [FILE_RECOVERY.md](FILE_RECOVERY.md) and [VERIFICATION.md](VERIFICATION.md) for
 bounds, acceptance evidence and remaining recovery limits.
 
@@ -79,14 +80,11 @@ bounds, acceptance evidence and remaining recovery limits.
 
 ### Development limits
 
-- **Draft only: native hardened-service acceptance is pending.** This candidate
-  is not merged, published as a website download or deployed. Local checks use real age
-  with a private filesystem SFTP stand-in; they do not prove native networking.
-- Real MariaDB acceptance of the new structure reader is also pending. A marked
-  disposable-guest fixture is prepared for defaults, composite keys and views;
-  it has not been executed for this candidate.
-- The saved-archive verification Linux group is also prepared but unexecuted.
-  Internal checksums do not prove origin, independent storage or application
+- The 0.4.9 draft was verified on the marked AlmaLinux 9.9 guest and is included
+  in the published 0.4.10 development snapshot. Native mail/SFTP scheduling,
+  real MariaDB structure and saved-archive verification checks passed on
+  7 December 2026. See [VERIFICATION.md](VERIFICATION.md) for the exact scope.
+- Internal checksums do not prove origin, independent storage or application
   recovery; the new history does not certify an archive's current condition.
 - Required copies keep all local snapshots and receipts within the existing
   capacity limits. Remote-aware retention, alerts, customer scheduling and

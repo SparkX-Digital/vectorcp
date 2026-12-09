@@ -1,9 +1,9 @@
 # Recover website files
 
-The 0.4.10 draft candidate adds file and folder recovery from saved full website
+The 0.4.10 development snapshot adds file and folder recovery from saved full website
 backups. It requires isolated hosting and an active account with access to that
-website. This guide describes the candidate; the public 0.4.8 installation does
-not include this workflow yet.
+website. Existing installations need the ordinary application upgrade to 0.4.10
+before this workflow is available.
 
 ## Choose a recovery point
 
