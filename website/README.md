@@ -32,6 +32,9 @@ python3 website/check.py /tmp/vectorcp-website
 node --check /tmp/vectorcp-website/assets/site.js
 ```
 
+For a snapshot published from a reviewed branch, pass `--source-ref` with its
+commit ID so each guide links to the exact published source. The default is `main`.
+
 The build preserves frozen public source artifacts from 0.4.2 through 0.4.8
 under `source-material`, with their original checksums. Candidate builds are for
 local review until their native acceptance and publication gates pass. The panel image
