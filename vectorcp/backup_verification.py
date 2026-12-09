@@ -105,8 +105,8 @@ def pax_path(data):
     return record[5:-1].decode('utf-8')
 
 
-def inspect(stream, site):
-    files, seen, ancestors = {}, set(), set()
+def inspect(stream, site, files_only=False, sink=None, details=None):
+    files, seen, ancestors, directories = {}, set(), set(), set()
     manifest, sql_hash, sql_bytes, public_bytes, entries = None, None, 0, 0, 0
     extended, path_bytes = None, 0
     def budget(value):
@@ -165,7 +165,14 @@ def inspect(stream, site):
                 public_bytes += item.size
                 if public_bytes > MAX_PUBLIC:
                     fail()
-                files[path] = payload(stream, item.size)
+                if sink is None:
+                    files[path] = payload(stream, item.size)
+                else:
+                    data = payload(stream, item.size, retain=True)
+                    files[path] = hashlib.sha256(data).hexdigest()
+                    sink(path, data)
+            else:
+                directories.add(path)
             for n in range(1, len(parts)):
                 parent = '/'.join(parts[:n])
                 if parent not in ancestors:
@@ -174,11 +181,14 @@ def inspect(stream, site):
         else:
             fail()
     required = {'format', 'domain', 'site_id', 'runtime', 'database_name', 'wordpress_version', 'files'}
-    if not isinstance(manifest, dict) or set(manifest) != required | ({'database_sha256'} if site['database_name'] else set()):
+    database = manifest.get('database_name') if isinstance(manifest, dict) and files_only else site['database_name']
+    if files_only and database not in (None, 'site_%d' % site['id']):
+        fail()
+    if not isinstance(manifest, dict) or set(manifest) != required | ({'database_sha256'} if database else set()):
         fail()
     if (type(manifest['format']) is not int or manifest['format'] != 1
             or type(manifest['site_id']) is not int or manifest['site_id'] != site['id']
-            or manifest['domain'] != site['domain'] or manifest['database_name'] != site['database_name']
+            or manifest['domain'] != site['domain'] or manifest['database_name'] != database
             or manifest['runtime'] not in ('static', 'php', 'wordpress')
             or manifest['wordpress_version'] is not None and (not isinstance(manifest['wordpress_version'], str) or len(manifest['wordpress_version']) > 32)
             or not isinstance(manifest['files'], dict) or len(manifest['files']) > MAX_FILES):
@@ -189,10 +199,12 @@ def inspect(stream, site):
             fail()
     if files != manifest['files'] or (sql_hash != manifest.get('database_sha256')):
         fail()
+    if details is not None:
+        details.update(files=files, directories=directories | ancestors)
     return {'files': len(files), 'file_bytes': public_bytes, 'sql_bytes': sql_bytes}
 
 
-def verify(engine, site, owner, backup_id):
+def verify(engine, site, owner, backup_id, files_only=False, sink=None, details=None):
     """Read an owned private archive and return this attempt's historical result."""
     if not isinstance(backup_id, str) or not re.fullmatch(r'[0-9a-f]{24}', backup_id):
         fail()
@@ -211,7 +223,9 @@ def verify(engine, site, owner, backup_id):
             deadline = time.monotonic() + MAX_SECONDS
             source = Reader(raw, MAX_COMPRESSED, deadline, digest=True)
             with gzip.GzipFile(fileobj=source, mode='rb') as compressed:
-                result = inspect(Reader(compressed, MAX_DECODED, deadline), site)
+                decoded = Reader(compressed, MAX_DECODED, deadline)
+                result = (inspect(decoded, site, files_only, sink, details)
+                          if files_only or sink is not None or details is not None else inspect(decoded, site))
             after, current = os.fstat(raw.fileno()), path.lstat()
             signature = lambda s: (s.st_dev, s.st_ino, s.st_mode, s.st_uid, s.st_nlink, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
             if signature(before) != signature(after) or signature(before) != signature(current) or source.count != before.st_size:

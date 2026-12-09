@@ -38,13 +38,13 @@ def revision(st):
         st.st_mtime_ns, st.st_ctime_ns)).encode()).hexdigest()
 
 
-def rename_new(source_fd, source, destination_fd, destination):
+def rename_new(source_fd, source, destination_fd, destination, exchange=False):
     """Fail closed if the OS cannot atomically refuse an existing destination."""
     libc = ctypes.CDLL(None, use_errno=True)
     if sys.platform.startswith('linux'):
-        function, flags = getattr(libc, 'renameat2', None), 1  # RENAME_NOREPLACE
+        function, flags = getattr(libc, 'renameat2', None), 2 if exchange else 1
     elif sys.platform == 'darwin':
-        function, flags = getattr(libc, 'renameatx_np', None), 4  # RENAME_EXCL
+        function, flags = getattr(libc, 'renameatx_np', None), 2 if exchange else 4
     else:
         function, flags = None, 0
     if function is None:
@@ -58,6 +58,19 @@ def rename_new(source_fd, source, destination_fd, destination):
         if code in (errno.EEXIST, errno.ENOTEMPTY):
             raise Fault('The destination already exists. Choose another name.', 409)
         raise OSError(code, os.strerror(code))
+
+
+def exchange_directories(left, right):
+    """Exchange two existing directories without an intermediate missing path."""
+    with contextlib.ExitStack() as stack:
+        descriptors = []
+        for path in (left, right):
+            fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            stack.callback(os.close, fd)
+            descriptors.append(fd)
+            if not stat.S_ISDIR(os.stat(path.name, dir_fd=fd, follow_symlinks=False).st_mode):
+                raise Fault('Recovery requires two regular directories.', 409)
+        rename_new(descriptors[0], left.name, descriptors[1], right.name, exchange=True)
 
 
 class FileTools:
