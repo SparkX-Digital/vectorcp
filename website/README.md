@@ -24,9 +24,9 @@ From the repository root, create the source archive outside the checkout, then
 build into a separate empty output directory:
 
 ```sh
-python3 deploy/package.py --output /tmp/VectorCP-0.4.9-development-source.zip
+python3 deploy/package.py --output /tmp/VectorCP-0.4.10-development-source.zip
 python3 website/build.py --panel-source . \
-  --development-archive /tmp/VectorCP-0.4.9-development-source.zip \
+  --development-archive /tmp/VectorCP-0.4.10-development-source.zip \
   --output /tmp/vectorcp-website
 python3 website/check.py /tmp/vectorcp-website
 node --check /tmp/vectorcp-website/assets/site.js

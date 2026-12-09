@@ -22,7 +22,7 @@ DIST = args.output.resolve()
 MATERIAL = SITE/'source-material'
 ARCHIVE_NAME = args.development_archive.name
 DOCS = {p.name: p.stem.replace('_', ' ').title() for p in sorted(SOURCE.glob('*.md'))}
-DOCS.update({'README.md':'Documentation', 'DATABASE_ADMIN.md':'Database administration', 'PUBLIC_DNS.md':'Public DNS', 'DNS_RECOVERY.md':'DNS recovery', 'ACCOUNT_TRANSFERS.md':'Account transfers', 'MAIL_HOSTING.md':'Mail hosting', 'MAIL_BACKUPS.md':'Scheduled mail backups', 'MAIL_OFFSITE.md':'Encrypted mail copies', 'ACCOUNT_SECURITY.md':'Account security', 'BACKUP_SCHEDULING.md':'Backup scheduling', 'BACKUP_VERIFICATION.md':'Verify website backups', 'WEBSITE_ROUTING.md':'Website routing'})
+DOCS.update({'README.md':'Documentation', 'DATABASE_ADMIN.md':'Database administration', 'PUBLIC_DNS.md':'Public DNS', 'DNS_RECOVERY.md':'DNS recovery', 'ACCOUNT_TRANSFERS.md':'Account transfers', 'MAIL_HOSTING.md':'Mail hosting', 'MAIL_BACKUPS.md':'Scheduled mail backups', 'MAIL_OFFSITE.md':'Encrypted mail copies', 'ACCOUNT_SECURITY.md':'Account security', 'BACKUP_SCHEDULING.md':'Backup scheduling', 'BACKUP_VERIFICATION.md':'Verify website backups', 'FILE_RECOVERY.md':'Recover website files', 'WEBSITE_ROUTING.md':'Website routing'})
 CAPABILITY_STATUSES = re.findall(r'^\| VCP-.*?\| (Available|Partial|Planned) \|$', (SOURCE/'CAPABILITIES.md').read_text(), re.M)
 CAPABILITY_COUNT = len(CAPABILITY_STATUSES)
 VERSION = re.search(r'__version__ = "([^"]+)"', (SOURCE/'vectorcp/__init__.py').read_text())[1]
@@ -34,7 +34,7 @@ if not snapshot_date:
     parser.error('The current source version needs a dated changelog entry.')
 CANDIDATE = 'candidate' in snapshot_date[2].lower()
 SNAPSHOT_LABEL = 'Draft development candidate' if CANDIDATE else 'Unreleased development snapshot'
-SNAPSHOT_DESCRIPTION = ('Native archive, database structure and hardened mail scheduling checks passed on an isolated AlmaLinux 9.9 guest. This draft candidate is not merged, deployed or published on the public website. Inspect the verification limits; use a disposable test server only.' if CANDIDATE else 'Native AlmaLinux 9 x86-64 installation, hosting, upgrade and rollback checks have passed. This is an unreleased integration snapshot from merged source, not a new stable release. Wider production acceptance remains pending.')
+SNAPSHOT_DESCRIPTION = ('This candidate adds bounded website file recovery to the earlier archive, database and mail scheduling work. Review the version-specific acceptance evidence. This draft candidate is not merged, deployed or published on the public website. Inspect the verification limits; use a disposable test server only.' if CANDIDATE else 'Native AlmaLinux 9 x86-64 installation, hosting, upgrade and rollback checks have passed. This is an unreleased integration snapshot from merged source, not a new stable release. Wider production acceptance remains pending.')
 DATE_LABEL=snapshot_date[1]
 DATE_ISO=datetime.datetime.strptime(DATE_LABEL,'%d %B %Y').date().isoformat()
 if not (SOURCE/'README.md').is_file():
