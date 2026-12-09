@@ -248,6 +248,26 @@ class FileRecoveryTests(unittest.TestCase):
                 pass
             command.assert_not_called()
 
+    def test_full_restore_failed_sql_rollback_keeps_php_stopped_and_private_copies(self):
+        self.prepare(files={'index.html': b'archive'}, sql=b'archived SQL')
+        before = (self.live / 'index.html').read_bytes()
+        # Use the actual maintenance context so a failed rollback cannot resume
+        # the application against a database whose state is still uncertain.
+        self.pause.side_effect = lambda slot: type(self.engine.hosting).paused(self.engine.hosting, slot)
+        self.config.side_effect = Fault('configuration refused', 503)
+        self.sql.side_effect = [None, Fault('database rollback failed', 503)]
+        with patch('vectorcp.hosting.subprocess.run') as probe, \
+                patch.object(self.engine.hosting, 'start_php') as start, \
+                patch.object(self.engine.hosting, 'dump_database', return_value=b'current SQL'):
+            probe.return_value.returncode = 0
+            with self.assertRaisesRegex(Fault, 'PHP was left stopped'):
+                self.engine.hosting.restore(self.site, self.owner, self.bid)
+            start.assert_not_called()
+        self.assertEqual((self.live / 'index.html').read_bytes(), before)
+        private, = self.live.parent.glob('.vectorcp-restore-*')
+        self.assertEqual((private / 'database-before.sql').read_bytes(), b'current SQL')
+        self.assertEqual((private / 'public/index.html').read_bytes(), b'archive')
+
 
 class DirectoryExchangeTests(unittest.TestCase):
     def test_real_directory_exchange_and_missing_or_link_refusal(self):
