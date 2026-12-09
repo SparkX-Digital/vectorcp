@@ -10,7 +10,7 @@ checksums, versioning and publication rules.
 Future changes will be recorded here after implementation and verification.
 Planned capabilities remain in the roadmap.
 
-## 0.4.10 — 7 December 2026 · Draft development candidate
+## 0.4.10 — 9 December 2026 · Draft development candidate
 
 ### Added
 
@@ -29,7 +29,8 @@ Planned capabilities remain in the roadmap.
   remains stopped if configuration publication fails.
 - Old files stay inside a root-private directory until PHP resumes. A partial
   cleanup failure cannot roll the website back to partly deleted files. Full
-  restore saves its pre-import SQL privately before replacing the database.
+  restore saves its pre-import SQL privately before replacing the database. If
+  rollback itself fails, PHP stays stopped and private recovery copies are retained.
 - Unknown PHP service states fail closed. Already inactive PHP stays inactive.
   Interrupted operations retain private working copies for administrator inspection;
   automatic crash recovery and whole-server recovery remain pending.

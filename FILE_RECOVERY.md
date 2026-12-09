@@ -81,6 +81,7 @@ writers, inspect the live root and private working directory, check its operatio
 record and old/new inode identities, choose the complete tree to retain, verify
 PHP, and only then remove the working copy. Do not infer publication solely from
 the record's phase: interruption can occur between the atomic exchange and its
-record update. Full restoration also keeps a private pre-import SQL snapshot
+record update. If full restoration cannot roll back safely, customer PHP stays stopped and the
+job requires administrator attention. Full restoration also keeps a private pre-import SQL snapshot
 while database/file publication and PHP restart finish. This does not establish
 whole-account or whole-server disaster recovery.

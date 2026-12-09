@@ -1,3 +1,53 @@
+# Draft candidate 0.4.10 — 9 December 2026
+
+The catalog is **253 workflows: 54 Available, 32 Partial and 167 Planned**.
+Selected website file/folder recovery (VCP-0714) now has a bounded backend and
+customer interface. Broader account/component recovery remains Partial.
+This is a draft candidate, separate from the live/public 0.4.8 snapshot.
+
+- **355 local Python checks and 32 JavaScript checks pass** on 9 December.
+  They cover scoped jobs, archive corruption, hidden
+  and binary files, empty/implicit folders, path selection, type conflicts,
+  symlinks/hard links/FIFOs, quotas, publication failure, private previous copies,
+  failed PHP restart, partial cleanup and failed database rollback without resuming
+  PHP. SQL/configuration stay unchanged during file-only recovery. Full-restore rollback is exercised separately.
+- Native acceptance on an isolated **AlmaLinux 9.9 x86-64/Python 3.9 guest with
+  SELinux enforcing** passes seven service groups: real PHP/private SQL and full
+  backup; new-folder recovery; in-place merge with newer-file/SQL/settings
+  preservation; absent-selection refusal; cross-customer refusal; preservation
+  of intentionally inactive PHP; and full files/SQL recovery with PHP serving.
+- Browser recovery against that native guest completed and reported its new
+  comparison folder. At **320, 390, 463, 768, 1280 and 1920 CSS pixels** the backup
+  workspace has no horizontal document overflow. Wide tables use labelled,
+  keyboard-focusable scrolling regions. The 320-pixel recovery dialog has no
+  internal horizontal overflow and its controls are at least 44 pixels high.
+- The final native source passes **355 Python checks and 32 JavaScript checks**
+  on 9 December. The Python checks run in two isolated groups of 178 and 177.
+  All **44 installed runtime files** match the final reviewed source after an
+  ordinary upgrade; the seven native service groups also pass after that upgrade.
+- The candidate website passes its structural and link checks: **43 pages,
+  2,996 internal links and 28 searchable guides**. The recovery guide has no
+  document overflow or broken images at 320, 390, 768 and 1280 CSS pixels.
+  The public 0.4.8 download remains unchanged.
+
+The private fixture's first setup attempts exposed deployment-mode, agent-umask
+and revision-type assumptions in the test harness. Those attempts and their
+failure logs were retained before completing the successful service checks.
+No production data or services were changed by native acceptance.
+
+Recovery stages a complete replacement and atomically exchanges directory roots.
+An unknown PHP service state fails closed. Cleanup cannot roll back to partly
+removed old files. A full restore privately saves and syncs pre-import SQL before
+replacing it. After interruption, retained working copies require administrator
+inspection; automatic crash replay is not implemented. No independent-server,
+offsite, whole-account or whole-server disaster recovery is proved. Source review,
+merge, release publication and deployment remain separate gates.
+
+See [FILE_RECOVERY.md](FILE_RECOVERY.md) for limits and operator handling. Earlier
+version evidence follows unchanged.
+
+---
+
 # Draft candidate 0.4.9 — 7 December 2026
 
 The catalog remains **253 workflows: 53 Available, 32 Partial and 168 Planned**.
