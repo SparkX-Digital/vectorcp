@@ -383,10 +383,11 @@ php_admin_value[disable_functions] = exec,passthru,shell_exec,system,proc_open,p
         was_active = status == 0
         if was_active:
             command(['/usr/bin/systemctl', 'stop', 'vectorcp-php@' + slot])
+        maintenance = {'resume': True}
         try:
-            yield
+            yield maintenance
         finally:
-            if was_active:
+            if was_active and maintenance['resume']:
                 # These are deliberate maintenance stops, not a crash loop.
                 # Repeated short jobs must not exhaust systemd's start counter.
                 command(['/usr/bin/systemctl', 'reset-failed', 'vectorcp-php@' + slot])
@@ -556,7 +557,7 @@ php_admin_value[disable_functions] = exec,passthru,shell_exec,system,proc_open,p
                     sql = archive.extractfile(member).read()
                     if hashlib.sha256(sql).hexdigest() != manifest.get('database_sha256'):
                         raise Fault('Backup database integrity verification failed.')
-            with self.paused(slot):
+            with self.paused(slot) as maintenance:
                 self.own_tree(slot, stage)
                 command(['/usr/sbin/restorecon', '-R', str(stage)])
                 sync_tree(stage)
@@ -581,13 +582,19 @@ php_admin_value[disable_functions] = exec,passthru,shell_exec,system,proc_open,p
                 except Exception:
                     # Roll back while PHP is still stopped. Never delete either
                     # complete tree to make room for a rename.
-                    if switched:
-                        exchange_directories(root, stage)
-                        switched = False
-                        sync_directory(root.parent)
-                        sync_directory(bundle)
-                    if before_sql is not None:
-                        self.replace_database(slot, site['database_name'], before_sql)
+                    try:
+                        if switched:
+                            exchange_directories(root, stage)
+                            switched = False
+                            sync_directory(root.parent)
+                            sync_directory(bundle)
+                        if before_sql is not None:
+                            self.replace_database(slot, site['database_name'], before_sql)
+                    except Exception as rollback_error:
+                        preserve = True
+                        if maintenance is not None:
+                            maintenance['resume'] = False
+                        raise Fault('Restore rollback needs administrator attention. PHP was left stopped; private files and the SQL snapshot were retained.', 503) from rollback_error
                     preserve = False
                     raise
             # Cleanup is outside the transaction: a partial cleanup failure must
